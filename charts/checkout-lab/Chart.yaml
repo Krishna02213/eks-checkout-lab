@@ -1,0 +1,6 @@
+apiVersion: v2
+name: checkout-lab
+description: Cart and Order Services for the EKS lab
+type: application
+version: 0.1.0
+appVersion: "v1"

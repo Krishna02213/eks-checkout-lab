@@ -1,0 +1,289 @@
+{
+    "RouteTables": [
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0f62a0a25bd89fbef",
+                    "RouteTableId": "rtb-06048987ef301b921",
+                    "SubnetId": "subnet-0ad35c762b7f9903c",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-06048987ef301b921",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "192.168.0.0/16",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "PrivateRouteTableAPSOUTH1B"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/PrivateRouteTableAPSOUTH1B"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "OwnerId": "946935221576"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-07db4db57cad8a82d",
+                    "RouteTableId": "rtb-0f98760ef8be9f317",
+                    "SubnetId": "subnet-09464728019affcc1",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-0f98760ef8be9f317",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "192.168.0.0/16",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "PrivateRouteTableAPSOUTH1A"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/PrivateRouteTableAPSOUTH1A"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "OwnerId": "946935221576"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0d7270dd78a840091",
+                    "RouteTableId": "rtb-0c6a395471cff78e1",
+                    "SubnetId": "subnet-0eeb28d8178201c82",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-0c6a395471cff78e1",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "192.168.0.0/16",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/PrivateRouteTableAPSOUTH1C"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "PrivateRouteTableAPSOUTH1C"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "OwnerId": "946935221576"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0eaf386e0ed768d23",
+                    "RouteTableId": "rtb-0b282874ae2a84bdf",
+                    "SubnetId": "subnet-0c90dfcfe1a059756",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                },
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-0995d5677c4ecc486",
+                    "RouteTableId": "rtb-0b282874ae2a84bdf",
+                    "SubnetId": "subnet-03082803e5fb55f5f",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                },
+                {
+                    "Main": false,
+                    "RouteTableAssociationId": "rtbassoc-027c44f43248b32c6",
+                    "RouteTableId": "rtb-0b282874ae2a84bdf",
+                    "SubnetId": "subnet-03834baf4f2f092fc",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-0b282874ae2a84bdf",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "192.168.0.0/16",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                },
+                {
+                    "DestinationCidrBlock": "0.0.0.0/0",
+                    "GatewayId": "igw-064063b21afd93bd5",
+                    "Origin": "CreateRoute",
+                    "State": "active"
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/PublicRouteTable"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "PublicRouteTable"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "OwnerId": "946935221576"
+        },
+        {
+            "Associations": [
+                {
+                    "Main": true,
+                    "RouteTableAssociationId": "rtbassoc-079b8f972b29e3b51",
+                    "RouteTableId": "rtb-098740bba3d59f2ac",
+                    "AssociationState": {
+                        "State": "associated"
+                    }
+                }
+            ],
+            "PropagatingVgws": [],
+            "RouteTableId": "rtb-098740bba3d59f2ac",
+            "Routes": [
+                {
+                    "DestinationCidrBlock": "192.168.0.0/16",
+                    "GatewayId": "local",
+                    "Origin": "CreateRouteTable",
+                    "State": "active"
+                }
+            ],
+            "Tags": [],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "OwnerId": "946935221576"
+        }
+    ]
+}

@@ -1,0 +1,56 @@
+x-database-env: &database-env
+  HOST: 0.0.0.0
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: checkout_lab
+  POSTGRES_USER: checkout_lab
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+services:
+  order:
+    image: checkout-lab:local
+    command: ["npm", "run", "start:order"]
+    environment:
+      <<: *database-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/order/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  cart:
+    image: checkout-lab:local
+    command: ["npm", "run", "start:cart"]
+    environment:
+      <<: *database-env
+      REDIS_URL: redis://redis:6379
+      ORDER_SERVICE_URL: http://order:3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      order:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  website:
+    image: checkout-lab:local
+    environment:
+      HOST: 0.0.0.0
+      CART_API_HOST: cart
+      ORDER_API_HOST: order
+    ports:
+      - "127.0.0.1:8080:3000"
+    depends_on:
+      cart:
+        condition: service_healthy
+      order:
+        condition: service_healthy

@@ -1,0 +1,388 @@
+{
+    "Subnets": [
+        {
+            "AvailabilityZoneId": "aps1-az2",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPublicAPSOUTH1C"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPublicAPSOUTH1C"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "kubernetes.io/role/elb",
+                    "Value": "1"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-03834baf4f2f092fc",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-03834baf4f2f092fc",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.0.0/19",
+            "AvailableIpAddressCount": 8187,
+            "AvailabilityZone": "ap-south-1c",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": true
+        },
+        {
+            "AvailabilityZoneId": "aps1-az3",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPrivateAPSOUTH1B"
+                },
+                {
+                    "Key": "kubernetes.io/role/internal-elb",
+                    "Value": "1"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPrivateAPSOUTH1B"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-0ad35c762b7f9903c",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-0ad35c762b7f9903c",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.128.0/19",
+            "AvailableIpAddressCount": 8186,
+            "AvailabilityZone": "ap-south-1b",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": false
+        },
+        {
+            "AvailabilityZoneId": "aps1-az1",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPrivateAPSOUTH1A"
+                },
+                {
+                    "Key": "kubernetes.io/role/internal-elb",
+                    "Value": "1"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPrivateAPSOUTH1A"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-09464728019affcc1",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-09464728019affcc1",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.160.0/19",
+            "AvailableIpAddressCount": 8187,
+            "AvailabilityZone": "ap-south-1a",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": false
+        },
+        {
+            "AvailabilityZoneId": "aps1-az1",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "kubernetes.io/role/elb",
+                    "Value": "1"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPublicAPSOUTH1A"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPublicAPSOUTH1A"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-0c90dfcfe1a059756",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-0c90dfcfe1a059756",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.64.0/19",
+            "AvailableIpAddressCount": 8167,
+            "AvailabilityZone": "ap-south-1a",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": true
+        },
+        {
+            "AvailabilityZoneId": "aps1-az2",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "kubernetes.io/role/internal-elb",
+                    "Value": "1"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPrivateAPSOUTH1C"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPrivateAPSOUTH1C"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-0eeb28d8178201c82",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-0eeb28d8178201c82",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.96.0/19",
+            "AvailableIpAddressCount": 8186,
+            "AvailabilityZone": "ap-south-1c",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": false
+        },
+        {
+            "AvailabilityZoneId": "aps1-az3",
+            "MapCustomerOwnedIpOnLaunch": false,
+            "OwnerId": "946935221576",
+            "AssignIpv6AddressOnCreation": false,
+            "Ipv6CidrBlockAssociationSet": [],
+            "Tags": [
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "SubnetPublicAPSOUTH1B"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/SubnetPublicAPSOUTH1B"
+                },
+                {
+                    "Key": "kubernetes.io/role/elb",
+                    "Value": "1"
+                }
+            ],
+            "SubnetArn": "arn:aws:ec2:ap-south-1:946935221576:subnet/subnet-03082803e5fb55f5f",
+            "EnableDns64": false,
+            "Ipv6Native": false,
+            "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+            },
+            "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+            },
+            "SubnetId": "subnet-03082803e5fb55f5f",
+            "State": "available",
+            "VpcId": "vpc-070a65c09d9961a58",
+            "CidrBlock": "192.168.32.0/19",
+            "AvailableIpAddressCount": 8187,
+            "AvailabilityZone": "ap-south-1b",
+            "DefaultForAz": false,
+            "MapPublicIpOnLaunch": true
+        }
+    ]
+}

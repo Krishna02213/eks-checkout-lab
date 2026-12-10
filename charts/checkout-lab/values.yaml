@@ -1,0 +1,33 @@
+image:
+  repository: 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab
+  tag: v1
+  pullPolicy: IfNotPresent
+
+cart:
+  replicas: 2
+  port: 3001
+  cacheTtlSeconds: 30
+
+order:
+  replicas: 2
+  port: 3002
+
+website:
+  replicas: 1
+  port: 3000
+
+database:
+  host: ""
+  port: 5432
+  name: checkout_lab
+  user: checkout_lab
+  existingSecret: checkout-lab-db
+  passwordKey: password
+
+redis:
+  url: ""
+
+ingress:
+  enabled: false
+  hostname: ""
+  certificateArn: ""

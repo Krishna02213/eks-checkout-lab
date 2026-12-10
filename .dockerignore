@@ -1,0 +1,17 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+*.log
+**/.terraform/
+*.tfstate
+*.tfstate.*
+**/*.tfstate
+**/*.tfstate.*
+*.tfplan
+**/*.tfplan
+*.tfvars
+*.tfvars.json
+**/*.tfvars
+**/*.tfvars.json

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple shopping website for practising a Kubernetes checkout application.">
+  <title>Checkout Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="header"><div class="container header-inner"><a class="brand" href="/">Checkout<span>Lab</span></a><a href="#orders">Your orders</a></div></header>
+  <main class="container">
+    <div class="intro"><p class="eyebrow">THE EVERYDAY COLLECTION</p><h1>A few good essentials.</h1><p>Pick your items, review your cart, and try checkout.</p></div>
+    <p class="demo-note"><strong>Local lab.</strong> Cart, orders, and documents use the local backend. Payments are on hold; no money is collected. AWS deployment comes later.</p>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div class="shop-layout">
+      <section aria-labelledby="products-title"><h2 id="products-title">Shop essentials</h2><div id="products" class="products"></div></section>
+      <aside class="cart panel" aria-labelledby="cart-title"><div class="section-title"><h2 id="cart-title">Your cart</h2><span id="cart-count" class="badge">0 items</span></div><div id="cart-items"></div><div class="total"><span>Total</span><strong id="cart-total">₹0.00</strong></div><button id="refresh-cart" class="full">Reload cart</button><p id="cart-source" class="small" aria-live="polite">Connecting to Cart Service…</p><button id="checkout" class="primary full" disabled>Create order</button><p class="small">Creates a pending order. Payment is not enabled.</p><details class="cart-details"><summary>Cart reference</summary><code id="cart-id"></code></details></aside>
+    </div>
+    <section id="orders" class="orders" aria-labelledby="orders-title"><div class="section-title"><h2 id="orders-title">Your orders</h2><button id="refresh-orders">Refresh orders</button></div><p class="muted">Orders for this browser’s cart. Upload a document, or find an order using its ID.</p><form id="find-order" class="lookup"><label for="order-id">Find an order</label><div class="lookup-controls"><input id="order-id" name="orderId" type="text" placeholder="Paste the order ID" maxlength="36" required><button type="submit">Find order</button></div><p id="lookup-message" class="small" role="status"></p></form><p id="orders-error" role="status"></p><div id="order-list"></div></section>
+  </main>
+  <footer class="container">Checkout Lab · Kubernetes practice project</footer>
+</body>
+</html>

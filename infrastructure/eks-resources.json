@@ -1,0 +1,274 @@
+{
+    "StackResourceSummaries": [
+        {
+            "LogicalResourceId": "ClusterSharedNodeSecurityGroup",
+            "PhysicalResourceId": "sg-023b58d071685f2c1",
+            "ResourceType": "AWS::EC2::SecurityGroup",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:53.490000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "ControlPlane",
+            "PhysicalResourceId": "checkout-lab",
+            "ResourceType": "AWS::EKS::Cluster",
+            "LastUpdatedTimestamp": "2026-12-10T16:17:58.954000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "ControlPlaneSecurityGroup",
+            "PhysicalResourceId": "sg-0670bb2b9ea5b0c9a",
+            "ResourceType": "AWS::EC2::SecurityGroup",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:53.446000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "IngressDefaultClusterToNodeSG",
+            "PhysicalResourceId": "sgr-0bf396afecfbbd6cc",
+            "ResourceType": "AWS::EC2::SecurityGroupIngress",
+            "LastUpdatedTimestamp": "2026-12-10T16:18:00.855000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "IngressInterNodeGroupSG",
+            "PhysicalResourceId": "sgr-0f856dcd50f3b6476",
+            "ResourceType": "AWS::EC2::SecurityGroupIngress",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:55.229000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "IngressNodeToDefaultClusterSG",
+            "PhysicalResourceId": "sgr-0e5ac2af33abea483",
+            "ResourceType": "AWS::EC2::SecurityGroupIngress",
+            "LastUpdatedTimestamp": "2026-12-10T16:18:00.858000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "InternetGateway",
+            "PhysicalResourceId": "igw-064063b21afd93bd5",
+            "ResourceType": "AWS::EC2::InternetGateway",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.455000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "PrivateRouteTableAPSOUTH1A",
+            "PhysicalResourceId": "rtb-0f98760ef8be9f317",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:57.261000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "PrivateRouteTableAPSOUTH1B",
+            "PhysicalResourceId": "rtb-06048987ef301b921",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:57.282000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "PrivateRouteTableAPSOUTH1C",
+            "PhysicalResourceId": "rtb-0c6a395471cff78e1",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:57.234000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "PublicRouteTable",
+            "PhysicalResourceId": "rtb-0b282874ae2a84bdf",
+            "ResourceType": "AWS::EC2::RouteTable",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:57.292000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "PublicSubnetRoute",
+            "PhysicalResourceId": "rtb-0b282874ae2a84bdf|0.0.0.0/0",
+            "ResourceType": "AWS::EC2::Route",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:59.134000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPrivateAPSOUTH1A",
+            "PhysicalResourceId": "rtbassoc-07db4db57cad8a82d",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.569000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPrivateAPSOUTH1B",
+            "PhysicalResourceId": "rtbassoc-0f62a0a25bd89fbef",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.148000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPrivateAPSOUTH1C",
+            "PhysicalResourceId": "rtbassoc-0d7270dd78a840091",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.703000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPublicAPSOUTH1A",
+            "PhysicalResourceId": "rtbassoc-0eaf386e0ed768d23",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.465000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPublicAPSOUTH1B",
+            "PhysicalResourceId": "rtbassoc-0995d5677c4ecc486",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.541000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "RouteTableAssociationPublicAPSOUTH1C",
+            "PhysicalResourceId": "rtbassoc-027c44f43248b32c6",
+            "ResourceType": "AWS::EC2::SubnetRouteTableAssociation",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.554000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "ServiceRole",
+            "PhysicalResourceId": "eksctl-checkout-lab-cluster-ServiceRole-D3mRKrccZCIy",
+            "ResourceType": "AWS::IAM::Role",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:51.676000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPrivateAPSOUTH1A",
+            "PhysicalResourceId": "subnet-09464728019affcc1",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.524000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPrivateAPSOUTH1B",
+            "PhysicalResourceId": "subnet-0ad35c762b7f9903c",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.437000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPrivateAPSOUTH1C",
+            "PhysicalResourceId": "subnet-0eeb28d8178201c82",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.719000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPublicAPSOUTH1A",
+            "PhysicalResourceId": "subnet-0c90dfcfe1a059756",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.754000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPublicAPSOUTH1B",
+            "PhysicalResourceId": "subnet-03082803e5fb55f5f",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.665000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "SubnetPublicAPSOUTH1C",
+            "PhysicalResourceId": "subnet-03834baf4f2f092fc",
+            "ResourceType": "AWS::EC2::Subnet",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:49.661000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "VPC",
+            "PhysicalResourceId": "vpc-070a65c09d9961a58",
+            "ResourceType": "AWS::EC2::VPC",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:45.357000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "VPCGatewayAttachment",
+            "PhysicalResourceId": "IGW|vpc-070a65c09d9961a58",
+            "ResourceType": "AWS::EC2::VPCGatewayAttachment",
+            "LastUpdatedTimestamp": "2026-12-10T16:10:48.223000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        }
+    ]
+}

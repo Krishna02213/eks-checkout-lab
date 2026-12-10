@@ -1,0 +1,22 @@
+{
+  "name": "checkout-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Basic shopping interface for the EKS checkout lab",
+  "scripts": {
+    "start": "node server.js",
+    "start:cart": "node services/cart/server.js",
+    "start:order": "node services/order/server.js",
+    "dev": "node scripts/dev.js",
+    "test": "node --test tests/local-flow.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "redis": "^6.4.0"
+  }
+}

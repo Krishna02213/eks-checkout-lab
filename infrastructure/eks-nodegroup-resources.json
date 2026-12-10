@@ -1,0 +1,34 @@
+{
+    "StackResourceSummaries": [
+        {
+            "LogicalResourceId": "LaunchTemplate",
+            "PhysicalResourceId": "lt-0db408d5d64553803",
+            "ResourceType": "AWS::EC2::LaunchTemplate",
+            "LastUpdatedTimestamp": "2026-12-10T16:27:56.067000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "ManagedNodeGroup",
+            "PhysicalResourceId": "checkout-lab/app-workers-v2",
+            "ResourceType": "AWS::EKS::Nodegroup",
+            "LastUpdatedTimestamp": "2026-12-10T16:29:38.197000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        },
+        {
+            "LogicalResourceId": "NodeInstanceRole",
+            "PhysicalResourceId": "eksctl-checkout-lab-nodegroup-app--NodeInstanceRole-8BHkANidiEPw",
+            "ResourceType": "AWS::IAM::Role",
+            "LastUpdatedTimestamp": "2026-12-10T16:28:11.425000+00:00",
+            "ResourceStatus": "CREATE_COMPLETE",
+            "DriftInformation": {
+                "StackResourceDriftStatus": "NOT_CHECKED"
+            }
+        }
+    ]
+}

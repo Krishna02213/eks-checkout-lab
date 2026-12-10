@@ -1,0 +1,19 @@
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: checkout-lab
+  region: ap-south-1
+  version: "1.37"
+
+managedNodeGroups:
+  - name: app-workers-v2
+    instanceType: c7i-flex.large
+    desiredCapacity: 1
+    minSize: 1
+    maxSize: 1
+    volumeSize: 20
+
+vpc:
+  nat:
+    gateway: Disable
