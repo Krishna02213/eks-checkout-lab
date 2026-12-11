@@ -80,3 +80,11 @@ footer { padding: 24px 0 32px; color: #526578; font-size: 14px; border-top: 1px 
 #demo-message, #demo-result { line-height: 1.6; overflow-wrap: anywhere; }
 @media (max-width: 950px) { .shop-layout { grid-template-columns: 1fr; } }
 @media (max-width: 580px) { .products { grid-template-columns: 1fr; } .product { display: grid; grid-template-columns: 110px 1fr; } .product-art { height: 100%; } .product-art svg { width: 65px; } .product p { min-height: auto; } .price { margin: 12px 0; } .container { width: calc(100% - 28px); } .intro { padding-top: 32px; } }
+.fake-card { border: 1px solid #d8dde3; border-radius: 8px; padding: 16px; margin-top: 18px; display: grid; gap: 8px; }
+.fake-card[hidden], .panel[hidden] { display: none; }
+.fake-card input { font-family: ui-monospace, monospace; }
+.fake-card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fake-card-row input { width: 100%; }
+.trace-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; overflow-wrap: anywhere; }
+.trace-list dt { font-weight: 600; }
+.trace-list dd { margin: 0; font-family: ui-monospace, monospace; font-size: 13px; }

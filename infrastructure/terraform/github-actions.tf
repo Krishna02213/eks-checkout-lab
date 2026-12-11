@@ -1,0 +1,83 @@
+# CI/CD: GitHub Actions deploys through OIDC. No long-lived AWS keys are stored in GitHub.
+
+variable "github_repository" {
+  type        = string
+  default     = "Krishna02213/eks-checkout-lab"
+  description = "owner/name of the GitHub repository allowed to deploy."
+}
+
+# The account already has the GitHub OIDC provider; reuse it instead of creating a duplicate.
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+}
+
+data "aws_iam_policy_document" "github_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    # Only workflows running on the main branch of this repository can deploy.
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+    }
+  }
+}
+
+resource "aws_iam_role" "github_deploy" {
+  name                 = "checkout-lab-github-deploy"
+  assume_role_policy   = data.aws_iam_policy_document.github_trust.json
+  max_session_duration = 3600
+}
+
+resource "aws_iam_role_policy" "github_deploy" {
+  name = "checkout-lab-github-deploy"
+  role = aws_iam_role.github_deploy.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Sid = "EcrLogin", Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
+      {
+        Sid    = "EcrPushApp"
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload",
+          "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload",
+          "ecr:PutImage", "ecr:UploadLayerPart",
+        ]
+        Resource = aws_ecr_repository.app.arn
+      },
+      { Sid = "DescribeCluster", Effect = "Allow", Action = ["eks:DescribeCluster"], Resource = aws_eks_cluster.main.arn },
+    ]
+  })
+}
+
+# Kubernetes access: edit rights in the application namespace only (no cluster admin).
+resource "aws_eks_access_entry" "github_deploy" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_iam_role.github_deploy.arn
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "github_deploy" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_iam_role.github_deploy.arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy"
+  access_scope {
+    type       = "namespace"
+    namespaces = ["checkout-lab"]
+  }
+  depends_on = [aws_eks_access_entry.github_deploy]
+}
+
+output "github_deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}

@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Payment demo · Checkout Lab</title>
+  <title>FakePay test checkout · Checkout Lab</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/test-payment.js" defer></script>
 </head>
 <body>
   <header class="header"><div class="container header-inner"><a class="brand" href="/">Checkout<span>Lab</span></a><a href="/#orders">Back to orders</a></div></header>
   <main class="container payment-demo">
-    <div class="intro"><p class="eyebrow">PRACTICE CHECKOUT</p><h1>Payment demo.</h1><p>A temporary checkout walkthrough for your lab order.</p></div>
-    <p class="demo-note"><strong>Demo only.</strong> No payment provider is connected. No money is collected, and this page cannot mark an order paid or send a payment notification. Do not enter real payment details.</p>
+    <div class="intro"><p class="eyebrow">FAKEPAY · TEST MODE</p><h1>Test checkout.</h1><p>A fake payment gateway for the lab. Paying marks the order paid in RDS and sends an order event through SQS, the worker, and SNS.</p></div>
+    <p class="demo-note"><strong>Test mode.</strong> No real payment provider is connected and no money is collected. Card details are never sent to the server; use the prefilled test card.</p>
     <section class="panel" aria-labelledby="lookup-title">
       <h2 id="lookup-title">Find your order</h2>
       <form id="demo-lookup" class="lookup">
@@ -29,11 +29,28 @@
       <ul id="demo-items" class="order-items"></ul>
       <div class="total"><span>Order total</span><strong id="demo-total"></strong></div>
       <p>Saved order status: <strong id="demo-status"></strong></p>
-      <p class="small">Try the checkout controls below. Your saved payment status stays unchanged.</p>
-      <div class="demo-actions"><button id="demo-continue" class="primary" type="button">Run checkout demo</button><button id="demo-cancel" type="button">Cancel demo</button></div>
+      <div id="card-form" class="fake-card">
+        <label for="card-number">Test card number</label>
+        <input id="card-number" value="4111 1111 1111 1111" readonly autocomplete="off">
+        <div class="fake-card-row">
+          <div><label for="card-expiry">Expiry</label><input id="card-expiry" value="12/30" readonly autocomplete="off"></div>
+          <div><label for="card-cvv">CVV</label><input id="card-cvv" value="123" readonly autocomplete="off"></div>
+        </div>
+        <div class="demo-actions"><button id="pay-success" class="primary" type="button">Pay</button><button id="pay-fail" type="button">Simulate decline</button></div>
+      </div>
       <p id="demo-result" role="status" aria-live="polite"></p>
     </section>
+    <section id="trace" class="panel" aria-labelledby="trace-title" hidden>
+      <h2 id="trace-title">Order trace</h2>
+      <p class="small">The same order ID followed through each system. Refreshes automatically for a minute.</p>
+      <dl class="trace-list">
+        <dt>RDS order</dt><dd id="trace-rds">—</dd>
+        <dt>SQS message</dt><dd id="trace-sqs">—</dd>
+        <dt>SNS notification</dt><dd id="trace-sns">—</dd>
+      </dl>
+      <button id="trace-refresh" type="button">Refresh trace</button>
+    </section>
   </main>
-  <footer class="container">Checkout Lab · Practice checkout · No payment processed</footer>
+  <footer class="container">Checkout Lab · FakePay test mode · No real money</footer>
 </body>
 </html>

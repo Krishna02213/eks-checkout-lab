@@ -3,7 +3,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: t
 const express = require('express');
 const { randomUUID } = require('node:crypto');
 const { createPool, migrate } = require('../shared/database');
-const { uploadDocument, downloadDocument, startEventRelay } = require('./cloud');
+const { uploadDocument, downloadDocument, recordPaidEvent, startEventRelay } = require('./cloud');
 const products = require('../shared/catalog');
 
 const pool = createPool();
@@ -16,9 +16,10 @@ const validOrder = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{
 function publicOrder(row) {
   return { id: row.id, cartId: row.cart_id, items: row.items, total: row.total,
     currency: 'INR', status: row.status, createdAt: row.created_at,
+    payment: row.payment_id ? { id: row.payment_id, provider: 'fakepay-test', paidAt: row.paid_at } : null,
     document: row.document_name ? { name: row.document_name, type: row.document_type, storage: row.document_key ? 's3' : 'postgres' } : null };
 }
-const columns = 'id, cart_id, items, total, status, created_at, document_name, document_type, document_key';
+const columns = 'id, cart_id, items, total, status, created_at, document_name, document_type, document_key, payment_id, paid_at';
 app.get('/order/live', (req, res) => res.json({ status: 'ok' }));
 app.get('/order/health', async (req, res) => {
   try { await pool.query('SELECT 1'); res.json({ status: 'ok', database: 'up' }); }
@@ -63,6 +64,58 @@ app.get('/order/:orderId', async (req, res) => {
   const result = await pool.query(`SELECT ${columns} FROM orders WHERE id = $1 AND cart_id = $2`, [req.params.orderId, req.query.cartId]);
   if (!result.rowCount) return res.status(404).json({ error: 'Order not found for this cart.' });
   res.json(publicOrder(result.rows[0]));
+});
+// Fake test-mode payment gateway. No card data reaches the server: the page only sends the
+// outcome chosen on the test checkout. Success marks the order paid and records the
+// order.paid outbox event in the same transaction; the relay then publishes it to SQS.
+app.post('/order/:orderId/payment', async (req, res) => {
+  const { outcome } = req.body || {};
+  if (!['success', 'failure'].includes(outcome)) return res.status(400).json({ error: 'outcome must be success or failure.' });
+  const { orderId } = req.params;
+  const { cartId } = req.query;
+  if (outcome === 'failure') {
+    const found = await pool.query(`SELECT ${columns} FROM orders WHERE id = $1 AND cart_id = $2`, [orderId, cartId]);
+    if (!found.rowCount) return res.status(404).json({ error: 'Order not found for this cart.' });
+    console.log(JSON.stringify({ event: 'payment_failed', orderId, provider: 'fakepay-test' }));
+    return res.status(402).json({ error: 'Test payment declined. The order is still pending; try again.', order: publicOrder(found.rows[0]) });
+  }
+  const client = await pool.connect();
+  let row;
+  let replay = false;
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(`SELECT ${columns} FROM orders WHERE id = $1 AND cart_id = $2 FOR UPDATE`, [orderId, cartId]);
+    if (!found.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Order not found for this cart.' }); }
+    row = found.rows[0];
+    if (row.status === 'paid') replay = true;
+    else {
+      const paymentId = `fakepay_${randomUUID().replace(/-/g, '').slice(0, 14)}`;
+      row = (await client.query(`UPDATE orders SET status = 'paid', payment_id = $2, paid_at = NOW()
+        WHERE id = $1 RETURNING ${columns}`, [orderId, paymentId])).rows[0];
+      await recordPaidEvent(client, orderId);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+  console.log(JSON.stringify({ event: replay ? 'payment_replayed' : 'payment_verified', orderId, paymentId: row.payment_id, provider: 'fakepay-test' }));
+  res.status(replay ? 200 : 201).json(publicOrder(row));
+});
+// Follow one order ID through RDS, the SQS outbox, and the worker's SNS receipt.
+app.get('/order/:orderId/trace', async (req, res) => {
+  const { orderId } = req.params;
+  const order = await pool.query(`SELECT ${columns} FROM orders WHERE id = $1 AND cart_id = $2`, [orderId, req.query.cartId]);
+  if (!order.rowCount) return res.status(404).json({ error: 'Order not found for this cart.' });
+  const event = (await pool.query('SELECT payload, created_at, published_at, queue_message_id FROM order_events WHERE order_id = $1', [orderId])).rows[0];
+  const receipts = (await pool.query(`SELECT to_regclass('public.notification_receipts') IS NOT NULL AS ready`)).rows[0].ready
+    ? (await pool.query('SELECT event_id, sns_message_id, notified_at FROM notification_receipts WHERE order_id = $1 ORDER BY notified_at', [orderId])).rows
+    : [];
+  res.json({
+    order: publicOrder(order.rows[0]),
+    sqs: event ? { eventType: event.payload.type, recordedAt: event.created_at, publishedAt: event.published_at, queueMessageId: event.queue_message_id } : null,
+    sns: receipts.map(r => ({ eventId: r.event_id, snsMessageId: r.sns_message_id, notifiedAt: r.notified_at })),
+  });
 });
 app.put('/order/:orderId/document', express.raw({ type: 'application/octet-stream', limit: '1mb' }), async (req, res) => {
   const name = req.query.filename;
@@ -115,6 +168,8 @@ async function start() {
     document_name TEXT, document_type TEXT, document_data BYTEA
   )`);
   await client.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS document_key TEXT');
+  await client.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_id TEXT');
+  await client.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ');
   await client.query('CREATE INDEX IF NOT EXISTS orders_cart_created_idx ON orders (cart_id, created_at DESC)');
   await client.query(`CREATE TABLE IF NOT EXISTS order_events (
     order_id UUID PRIMARY KEY REFERENCES orders(id), payload JSONB NOT NULL,

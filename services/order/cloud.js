@@ -13,14 +13,13 @@ async function downloadDocument(key) {
   return Buffer.from(await result.Body.transformToByteArray());
 }
 
-// The payment verifier will call this inside the transaction that marks an order paid.
-// No payment verifier is enabled while Razorpay is deferred.
+// Called by the fake test-mode payment endpoint inside the transaction that marks an order paid.
 async function recordPaidEvent(client, orderId) {
-  const result = await client.query('SELECT status FROM orders WHERE id = $1', [orderId]);
+  const result = await client.query('SELECT status, payment_id FROM orders WHERE id = $1', [orderId]);
   if (result.rows[0]?.status !== 'paid') throw new Error('Payment must be verified before recording a paid event');
   await client.query(`INSERT INTO order_events (order_id, payload)
-    VALUES ($1, jsonb_build_object('type', 'order.paid', 'eventId', $1::text, 'orderId', $1::text))
-    ON CONFLICT (order_id) DO NOTHING`, [orderId]);
+    VALUES ($1::uuid, jsonb_build_object('type', 'order.paid', 'eventId', $2::text, 'orderId', $2::text, 'paymentId', $3::text))
+    ON CONFLICT (order_id) DO NOTHING`, [orderId, orderId, result.rows[0].payment_id]);
 }
 
 function startEventRelay(pool) {

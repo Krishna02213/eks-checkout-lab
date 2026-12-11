@@ -1,6 +1,6 @@
 image:
   repository: 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab
-  tag: v3
+  tag: v4
   pullPolicy: IfNotPresent
 
 cart:

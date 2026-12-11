@@ -2,7 +2,7 @@
 
 A basic shopping application deployed on AWS EKS. Terraform describes AWS
 infrastructure and Helm manages Kubernetes workloads. The website is available
-at https://krishnasenportfolio.win and the temporary payment walkthrough is at
+at https://krishnasenportfolio.win and the fake test-mode payment page is at
 https://krishnasenportfolio.win/test-payment.
 
 ## Status
@@ -21,18 +21,23 @@ Verified on 11 December 2026:
 - Documents are encrypted in private S3, with object keys stored in RDS.
   Retrieval by order ID and cart reference works; anonymous S3 access returns 403.
 - An explicitly labelled infrastructure test exercised SQS -> worker -> SNS.
-  The worker recorded an SNS message ID in RDS. Inbox delivery has not yet been
-  independently confirmed.
+  The worker recorded an SNS message ID in RDS and the email arrived in the
+  confirmed inbox.
 - An Order pod was replaced; two replicas recovered and the saved order and
   document remained accessible.
 - ECR image `v3` is deployed for `linux/amd64`. Helm release status is deployed.
 - The latest Terraform plan reports no changes.
 
-**The full assignment is not complete.** The payment page is a practice UI,
-not a payment provider: it only reads orders, does not accept payment details,
-does not mark orders paid, and does not emit payment events. Real server-side
-payment verification remains outstanding. The instructor's original requirement
-specifies Razorpay Test Mode; the temporary generic page does not replace it.
+**Payment uses a fake test-mode gateway ("FakePay") instead of Razorpay.**
+The test checkout page shows a prefilled test card; card fields never leave the
+browser. Selecting **Pay** calls `POST /order/{id}/payment`, which in one RDS
+transaction marks the order `paid`, stores a `fakepay_…` payment ID, and writes
+an `order.paid` outbox event. The Order relay publishes it to SQS, the worker
+sends an "Order paid" SNS email, and `GET /order/{id}/trace` shows the same
+order ID in RDS, SQS and SNS. **Simulate decline** leaves the order pending.
+Deployed to EKS as image `v4` and verified end to end on 12 December 2026:
+payment `fakepay_c337405ba75649` for order `2c5ca525-8d2c-47d1-8dc1-7b174e6e2640`
+was traced RDS paid -> SQS `9f42e4cd-…` -> SNS `c4563382-…`.
 
 CloudFormation ownership transfer completed on 11 December 2026. All 30
 resources were retained, both original stack records are DELETE_COMPLETE, and
@@ -52,7 +57,7 @@ Browser -> Cloudflare DNS -> ALB HTTPS
                        -> private S3 documents
   /         -> website x1
 
-Verified payment [OUTSTANDING] -> paid event in RDS outbox
+FakePay test payment -> Order marks order paid + order.paid outbox row (RDS)
   -> Order relay -> SQS -> worker -> SNS -> confirmed email subscription
 
 Explicit lab.notification_test -> SQS -> worker -> SNS
@@ -89,9 +94,38 @@ or perform reviewed imports. Preserve
 `bootstrap_cluster_creator_admin_permissions = true`; changing it can propose
 replacement of the existing cluster.
 
-## Build and deploy an update
+## CI/CD (GitHub Actions)
 
-ECR tags are immutable. Use a new tag for each build; `v3` already exists.
+Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
+
+| Trigger | What runs |
+|---|---|
+| Pull request | `npm test` against real PostgreSQL 17 and Redis 7 service containers, `helm lint`, `terraform fmt -check` and `terraform validate` |
+| Push to `main` (code changes) or manual run | The same checks, then: build a `linux/amd64` image tagged `sha-<commit>`, push to ECR, `helm upgrade --reuse-values --set image.tag=…` with `--rollback-on-failure`, then the live `scripts/verify-eks.js` end-to-end test |
+
+AWS access uses GitHub OIDC: the workflow assumes
+`checkout-lab-github-deploy` (defined in
+[github-actions.tf](infrastructure/terraform/github-actions.tf)) for at most one
+hour. Its trust policy accepts only `repo:Krishna02213/eks-checkout-lab:ref:refs/heads/main`.
+It can push only to the `checkout-lab` ECR repository and describe the cluster.
+Its EKS access entry grants `AmazonEKSEditPolicy` in the `checkout-lab`
+namespace only (no cluster admin). No AWS keys or secrets are stored in GitHub.
+
+Deliberately outside CI: Terraform `apply` (state is local, not a shared
+backend) and the Load Balancer Controller/database Secret setup done by
+`scripts/deploy-eks.js`. Run those locally when infrastructure changes.
+Markdown-only commits do not deploy. Each deploy's smoke test creates one test
+order and sends one "Order paid" email.
+
+Roll back manually with
+`helm --kube-context checkout-lab -n checkout-lab rollback checkout-lab`.
+
+## Build and deploy an update manually
+
+ECR tags are immutable. Normally CI builds and deploys. For a manual build pick a
+new tag and pass it as `IMAGE_TAG`; without it, `configure-eks.js` keeps the tag
+currently deployed (for example a CI `sha-…` tag) so a local run never rolls the
+cluster back.
 Update the image tag in `scripts/configure-eks.js` and
 `charts/checkout-lab/values.yaml` to the new tag before deployment.
 
@@ -99,10 +133,9 @@ Update the image tag in `scripts/configure-eks.js` and
 aws ecr get-login-password --region ap-south-1 \
   | docker login --username AWS --password-stdin \
     946935221576.dkr.ecr.ap-south-1.amazonaws.com
-# Example only: v4 must match the new deployment tag chosen above.
 docker buildx build --platform linux/amd64 \
-  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v4 --push .
-node scripts/deploy-eks.js
+  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v5 --push .
+IMAGE_TAG=v5 node scripts/deploy-eks.js
 ```
 
 The script reads Terraform outputs, prepares the database Secret and non-secret
@@ -126,17 +159,25 @@ future recreated environment.
    removes purchased quantities after Order Service acknowledges checkout.
 4. Upload a text file or PDF, then download it. Find the same order by ID using
    the same browser/cart reference. Documents are limited to 1 MB.
-5. Select **Try payment demo**. Load the order and try the demo or cancellation
-   controls. The saved order remains pending; this is not payment verification.
-6. Run the labelled notification smoke test on an existing order; check worker
-   logs and the SNS message ID, then confirm the LAB TEST email in the inbox.
+5. Select **Pay now (test mode)**. Optionally select **Simulate decline** first
+   (order stays pending), then **Pay**. The order becomes `paid` with a
+   `fakepay_…` payment ID.
+6. Watch the **Order trace** panel on the same page: RDS status, SQS message ID,
+   then SNS message ID for the same order ID. Confirm the "Order paid" email.
+   Matching logs:
+
+   ```sh
+   kubectl --context checkout-lab -n checkout-lab logs -l app.kubernetes.io/component=order --tail=50 | grep -E 'payment_verified|order_event_queued'
+   kubectl --context checkout-lab -n checkout-lab logs deployment/checkout-lab-worker --tail=30 | grep notification_sent
+   ```
 7. Replace one Order pod and verify both replicas become Ready; retrieve the
    existing order and document again.
 8. Capture evidence, finish real payment verification, and only then tear down
    resources using the reviewed cleanup procedure.
 
 An automated public integration test creates unique lab data and checks cache
-expiry, pending checkout, S3 upload, retrieval, and incorrect-cart rejection:
+expiry, checkout, S3 upload, retrieval, incorrect-cart rejection, fake payment,
+and the paid order's SQS and SNS message IDs:
 
 ```sh
 node scripts/verify-eks.js
@@ -159,7 +200,7 @@ kubectl --context checkout-lab -n checkout-lab \
 
 `notification_sent` means SNS accepted the message; separately check inbox
 receipt. The worker rejects `order.paid` events for orders that are not paid.
-The outbox relay exists, but no payment verifier currently produces paid events.
+Real `order.paid` events come from the fake payment endpoint above.
 
 ## Local development and checks
 
@@ -186,7 +227,7 @@ kubectl --context checkout-lab -n checkout-lab get deployments,pods,services,ing
 
 The local tests cover real PostgreSQL/Redis operations, checkout retries,
 concurrent additions, document handling, invalid inputs, and frontend service
-calls. They do not simulate successful payments. Generated values, Terraform
+calls, and the fake payment (decline, success, replay, one outbox event, trace). Generated values, Terraform
 state/plans, local tfvars, logs, `.env`, and `.migration` are Git-ignored.
 The RDS CA bundle in `certificates/` is public trust material, not a private key.
 
@@ -198,12 +239,13 @@ resource also continues to incur charges. No live AWS teardown has been run.
 
 ## Files
 
-- `public/`: basic shop and generic payment demo.
+- `public/`: basic shop and fake test-mode payment page with order trace.
 - `services/cart/`, `services/order/`, `services/worker/`: application services.
 - `services/shared/`: catalog and verified-TLS database helpers.
 - `infrastructure/terraform/`: AWS definitions and existing-resource imports.
 - `infrastructure/policies/`: workload IAM policies and migration checks.
 - `charts/checkout-lab/`: Deployments, service accounts, config, Services, Ingress.
+- `.github/workflows/`: CI/CD pipeline.
 - `scripts/`: configure/deploy, public integration test, notification test, and
   read-only ownership-transfer preparation.
 - `docs/`: ownership-transfer and cleanup procedures.

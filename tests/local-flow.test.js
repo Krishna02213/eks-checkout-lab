@@ -52,6 +52,7 @@ after(async () => {
   if (child && child.exitCode === null) { const exited = once(child, 'exit'); child.kill('SIGTERM'); await exited; }
   if (pool) {
     for (const id of carts) {
+      await pool.query('DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE cart_id = $1)', [id]);
       await pool.query('DELETE FROM orders WHERE cart_id = $1', [id]);
       await pool.query('DELETE FROM cart_checkouts WHERE cart_id = $1', [id]);
       await pool.query('DELETE FROM carts WHERE cart_id = $1', [id]);
@@ -104,6 +105,28 @@ test('cart persistence, Redis TTL, checkout replay, document upload and retrieva
   await api(cartPath + '/items/bag', 'DELETE');
   assert.equal((await api(cartPath + '/checkout', 'POST', { requestId: randomUUID() })).status, 400);
   assert.equal((await api(cartPath + '/checkout', 'POST', { requestId: 'bad' })).status, 400);
+});
+
+test('fake test-mode payment marks the order paid and records one order.paid event', async () => {
+  const cartId = newCart();
+  await api(`/api/cart/${cartId}/items`, 'POST', { productId: 'mug', quantity: 2 });
+  const orderId = randomUUID();
+  assert.equal((await api(`/api/cart/${cartId}/checkout`, 'POST', { requestId: orderId })).status, 201);
+  const pay = `/order/${orderId}/payment?cartId=${cartId}`;
+  assert.equal((await api(pay, 'POST', { outcome: 'maybe' })).status, 400);
+  assert.equal((await api(`/order/${orderId}/payment?cartId=another-cart`, 'POST', { outcome: 'success' })).status, 404);
+  const declined = await api(pay, 'POST', { outcome: 'failure' });
+  assert.equal(declined.status, 402); assert.equal(declined.body.order.status, 'pending');
+  const paid = await api(pay, 'POST', { outcome: 'success' });
+  assert.equal(paid.status, 201); assert.equal(paid.body.status, 'paid');
+  assert.match(paid.body.payment.id, /^fakepay_/);
+  const replay = await api(pay, 'POST', { outcome: 'success' });
+  assert.equal(replay.status, 200); assert.equal(replay.body.payment.id, paid.body.payment.id);
+  const events = await pool.query('SELECT payload FROM order_events WHERE order_id = $1', [orderId]);
+  assert.equal(events.rowCount, 1);
+  assert.deepEqual(events.rows[0].payload, { type: 'order.paid', eventId: orderId, orderId, paymentId: paid.body.payment.id });
+  const trace = await api(`/order/${orderId}/trace?cartId=${cartId}`);
+  assert.equal(trace.status, 200); assert.equal(trace.body.order.status, 'paid'); assert.equal(trace.body.sqs.eventType, 'order.paid');
 });
 
 test('frontend cart, checkout, order lookup and upload call the real local services', async () => {

@@ -1,4 +1,5 @@
-// Public EKS integration test. Creates a pending order; payment remains deferred.
+// Public EKS integration test: cart cache, checkout, S3 document, fake test-mode payment,
+// and the paid order event through SQS, the worker, and SNS.
 const assert = require('node:assert/strict');
 const https = require('node:https');
 const { Resolver } = require('node:dns').promises;
@@ -7,8 +8,9 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const settings = JSON.parse(fs.readFileSync(path.join(root, 'charts/checkout-lab/values-aws.json'), 'utf8'));
-const hostname = settings.ingress.hostname;
+// CI passes CHECKOUT_HOSTNAME; locally the hostname comes from the generated Helm values.
+const hostname = process.env.CHECKOUT_HOSTNAME
+  || JSON.parse(fs.readFileSync(path.join(root, 'charts/checkout-lab/values-aws.json'), 'utf8')).ingress.hostname;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
@@ -88,10 +90,27 @@ async function main() {
   assert.equal((await api(`${orderPath}/document?cartId=another-cart`)).status, 404);
   assert.equal((await api(`${orderPath}?cartId=${cartId}`)).body.status, 'pending');
   console.log('PASS: S3 document upload and exact retrieval through Order; incorrect cart denied');
-  const result = { testedAt: new Date().toISOString(), hostname, cartId, orderId, status: 'pending',
-    cacheExpiry: 'passed', checkout: 'passed', document: 'passed', payment: 'deferred' };
+
+  const paid = await api(`${orderPath}/payment?cartId=${cartId}`, 'POST', { outcome: 'success' });
+  assert.equal(paid.status, 201);
+  assert.equal(paid.body.status, 'paid');
+  console.log(`PASS: fake test-mode payment ${paid.body.payment.id}; order marked paid in RDS`);
+  let trace;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    trace = (await api(`${orderPath}/trace?cartId=${cartId}`)).body;
+    if (trace.sqs?.queueMessageId && trace.sns.some(receipt => receipt.eventId === orderId)) break;
+    await wait(3000);
+  }
+  assert.ok(trace.sqs?.queueMessageId, 'The order.paid event must be published to SQS');
+  const notification = trace.sns.find(receipt => receipt.eventId === orderId);
+  assert.ok(notification, 'The worker must publish the order.paid notification to SNS');
+  console.log(`PASS: order ${orderId} traced: RDS paid -> SQS ${trace.sqs.queueMessageId} -> SNS ${notification.snsMessageId}`);
+  const result = { testedAt: new Date().toISOString(), hostname, cartId, orderId, status: 'paid',
+    cacheExpiry: 'passed', checkout: 'passed', document: 'passed',
+    payment: { provider: 'fakepay-test', paymentId: paid.body.payment.id },
+    sqsMessageId: trace.sqs.queueMessageId, snsMessageId: notification.snsMessageId };
   fs.writeFileSync(path.join(root, 'eks-smoke-result.log'), JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));
-  console.log('Test records retained for notification and pod replacement checks. Payment was not completed.');
+  console.log('Test records retained for the pod replacement check. Check the inbox for the "Order paid" email.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

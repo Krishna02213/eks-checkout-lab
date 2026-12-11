@@ -1,0 +1,149 @@
+name: CI/CD
+
+# Pull requests: test and lint only.
+# Push to main: test, build a commit-SHA image, push to ECR, Helm upgrade on EKS
+# (automatic rollback on failure), then run the live end-to-end smoke test.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  AWS_ROLE_ARN: arn:aws:iam::946935221576:role/checkout-lab-github-deploy
+  ECR_REPOSITORY: checkout-lab
+  CLUSTER_NAME: checkout-lab
+  NAMESPACE: checkout-lab
+  RELEASE: checkout-lab
+  HOSTNAME_PUBLIC: krishnasenportfolio.win
+
+jobs:
+  test:
+    name: Test and lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: checkout_lab
+          POSTGRES_DB: checkout_lab
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U checkout_lab" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: checkout_lab
+      POSTGRES_DB: checkout_lab
+      POSTGRES_PASSWORD: ci-only-password
+      REDIS_URL: redis://127.0.0.1:6379
+      CART_CACHE_TTL_SECONDS: '30'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit and integration tests (real PostgreSQL and Redis)
+        run: npm test
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+      - name: Helm lint
+        run: >-
+          helm lint charts/checkout-lab
+          --set database.host=db.example --set redis.url=rediss://cache.example:6379
+          --set ingress.enabled=true --set ingress.hostname=example.com
+          --set ingress.certificateArn=arn:aws:acm:ap-south-1:000000000000:certificate/example
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform format and validate
+        working-directory: infrastructure/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+
+  deploy:
+    name: Build, push and deploy to EKS
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC token -> short-lived AWS role credentials
+    concurrency:
+      group: deploy-eks
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - id: tag
+        name: Choose image tag
+        run: |
+          TAG="sha-${GITHUB_SHA::12}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "image=${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
+          # ECR tags are immutable: a re-run of the same commit reuses the existing image.
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.tag.outputs.exists == 'false'
+      - name: Build and push image
+        if: steps.tag.outputs.exists == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tag.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+      - name: Connect to EKS
+        run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --alias "$CLUSTER_NAME"
+      - name: Helm upgrade (rolls back automatically on failure)
+        run: |
+          helm upgrade "$RELEASE" charts/checkout-lab \
+            --namespace "$NAMESPACE" --kube-context "$CLUSTER_NAME" \
+            --reuse-values --set image.tag=${{ steps.tag.outputs.tag }} \
+            --rollback-on-failure --wait --timeout 10m
+          kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
+      - run: npm ci
+      - name: Live end-to-end smoke test
+        env:
+          CHECKOUT_HOSTNAME: ${{ env.HOSTNAME_PUBLIC }}
+        run: node scripts/verify-eks.js
+      - name: Deployment summary
+        if: always()
+        run: |
+          {
+            echo "### Deployment"
+            echo "- Image: \`${{ steps.tag.outputs.image }}\`"
+            echo "- Site: https://$HOSTNAME_PUBLIC"
+            if [ -f eks-smoke-result.log ]; then echo '```json'; cat eks-smoke-result.log; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"

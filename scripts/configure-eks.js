@@ -17,8 +17,16 @@ const secretResult = JSON.parse(execFileSync('aws', ['secretsmanager', 'get-secr
 const credentials = JSON.parse(secretResult.SecretString);
 if (!credentials.password) throw new Error('The database secret has no password');
 apply({ apiVersion: 'v1', kind: 'Secret', type: 'Opaque', metadata: { name: 'checkout-lab-db', namespace }, data: { password: Buffer.from(credentials.password).toString('base64') } });
+// CI deploys commit-SHA tags. Keep the deployed tag unless IMAGE_TAG overrides it,
+// so a local run never rolls the cluster back to an older image.
+function deployedTag() {
+  try {
+    return JSON.parse(execFileSync('helm', ['get', 'values', 'checkout-lab', '-n', namespace, '--kube-context', 'checkout-lab', '-o', 'json'], { encoding: 'utf8' }))?.image?.tag;
+  } catch { return undefined; }
+}
+const imageTag = process.env.IMAGE_TAG || deployedTag() || 'v4';
 const values = {
-  image: { tag: 'v3' },
+  image: { tag: imageTag },
   database: { host: config.database_host, port: config.database_port, name: config.database_name, user: config.database_user, ssl: true },
   redis: { url: config.redis_url },
   aws: { region: config.region, documentsBucket: config.documents_bucket, queueUrl: config.queue_url, topicArn: config.topic_arn },
