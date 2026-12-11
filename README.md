@@ -106,7 +106,8 @@ Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
 AWS access uses GitHub OIDC: the workflow assumes
 `checkout-lab-github-deploy` (defined in
 [github-actions.tf](infrastructure/terraform/github-actions.tf)) for at most one
-hour. Its trust policy accepts only `repo:Krishna02213/eks-checkout-lab:ref:refs/heads/main`.
+hour. Its trust policy accepts only the `main` branch of this repository, using
+GitHub's immutable subject `repo:Krishna02213@204240557/eks-checkout-lab@1491633620:ref:refs/heads/main`.
 It can push only to the `checkout-lab` ECR repository and describe the cluster.
 Its EKS access entry grants `AmazonEKSEditPolicy` in the `checkout-lab`
 namespace only (no cluster admin). No AWS keys or secrets are stored in GitHub.

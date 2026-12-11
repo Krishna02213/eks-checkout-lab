@@ -1,9 +1,12 @@
 # CI/CD: GitHub Actions deploys through OIDC. No long-lived AWS keys are stored in GitHub.
 
-variable "github_repository" {
-  type        = string
-  default     = "Krishna02213/eks-checkout-lab"
-  description = "owner/name of the GitHub repository allowed to deploy."
+variable "github_subject_prefix" {
+  type = string
+  # This repository uses GitHub's immutable OIDC subject (owner and repository IDs),
+  # so renaming or re-creating a repository with the same name cannot reuse this trust.
+  # Check with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  default     = "repo:Krishna02213@204240557/eks-checkout-lab@1491633620"
+  description = "OIDC sub claim prefix of the GitHub repository allowed to deploy."
 }
 
 # The account already has the GitHub OIDC provider; reuse it instead of creating a duplicate.
@@ -27,7 +30,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      values   = ["${var.github_subject_prefix}:ref:refs/heads/main"]
     }
   }
 }
