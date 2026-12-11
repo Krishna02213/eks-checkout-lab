@@ -1,0 +1,60 @@
+{
+    "nodegroup": {
+        "nodegroupName": "app-workers-v2",
+        "nodegroupArn": "arn:aws:eks:ap-south-1:946935221576:nodegroup/checkout-lab/app-workers-v2/6ed13064-54d7-3a60-2cd2-0df77572eb76",
+        "clusterName": "checkout-lab",
+        "version": "1.37",
+        "releaseVersion": "1.37.3-20261204",
+        "createdAt": "2026-12-10T21:58:16.084000+05:30",
+        "modifiedAt": "2026-12-11T11:58:02.806000+05:30",
+        "status": "ACTIVE",
+        "capacityType": "ON_DEMAND",
+        "scalingConfig": {
+            "minSize": 1,
+            "maxSize": 1,
+            "desiredSize": 1
+        },
+        "instanceTypes": [
+            "c7i-flex.large"
+        ],
+        "subnets": [
+            "subnet-03834baf4f2f092fc",
+            "subnet-0c90dfcfe1a059756",
+            "subnet-03082803e5fb55f5f"
+        ],
+        "amiType": "AL2023_x86_64_STANDARD",
+        "nodeRole": "arn:aws:iam::946935221576:role/eksctl-checkout-lab-nodegroup-app--NodeInstanceRole-8BHkANidiEPw",
+        "labels": {
+            "alpha.eksctl.io/cluster-name": "checkout-lab",
+            "alpha.eksctl.io/nodegroup-name": "app-workers-v2"
+        },
+        "resources": {
+            "autoScalingGroups": [
+                {
+                    "name": "eks-app-workers-v2-6ed13064-54d7-3a60-2cd2-0df77572eb76"
+                }
+            ]
+        },
+        "health": {
+            "issues": []
+        },
+        "updateConfig": {
+            "maxUnavailable": 1
+        },
+        "launchTemplate": {
+            "name": "eksctl-checkout-lab-nodegroup-app-workers-v2",
+            "version": "1",
+            "id": "lt-0db408d5d64553803"
+        },
+        "tags": {
+            "aws:cloudformation:stack-name": "eksctl-checkout-lab-nodegroup-app-workers-v2",
+            "alpha.eksctl.io/cluster-name": "checkout-lab",
+            "alpha.eksctl.io/nodegroup-name": "app-workers-v2",
+            "aws:cloudformation:stack-id": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-nodegroup-app-workers-v2/a3ce7d80-f4b6-11f1-a045-06ffdeb798d1",
+            "eksctl.cluster.k8s.io/v1alpha1/cluster-name": "checkout-lab",
+            "aws:cloudformation:logical-id": "ManagedNodeGroup",
+            "alpha.eksctl.io/nodegroup-type": "managed",
+            "alpha.eksctl.io/eksctl-version": "0.232.0"
+        }
+    }
+}

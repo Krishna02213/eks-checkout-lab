@@ -1,0 +1,53 @@
+{
+    "Role": {
+        "Path": "/",
+        "RoleName": "eksctl-checkout-lab-nodegroup-app--NodeInstanceRole-8BHkANidiEPw",
+        "RoleId": "AROA5Y6N4ZVEPRP5RNJPB",
+        "Arn": "arn:aws:iam::946935221576:role/eksctl-checkout-lab-nodegroup-app--NodeInstanceRole-8BHkANidiEPw",
+        "CreateDate": "2026-12-10T16:27:53+00:00",
+        "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {
+                        "Service": "ec2.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole"
+                }
+            ]
+        },
+        "Description": "",
+        "MaxSessionDuration": 3600,
+        "Tags": [
+            {
+                "Key": "alpha.eksctl.io/cluster-name",
+                "Value": "checkout-lab"
+            },
+            {
+                "Key": "alpha.eksctl.io/nodegroup-name",
+                "Value": "app-workers-v2"
+            },
+            {
+                "Key": "alpha.eksctl.io/nodegroup-type",
+                "Value": "managed"
+            },
+            {
+                "Key": "alpha.eksctl.io/eksctl-version",
+                "Value": "0.232.0"
+            },
+            {
+                "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                "Value": "checkout-lab"
+            },
+            {
+                "Key": "Name",
+                "Value": "eksctl-checkout-lab-nodegroup-app-workers-v2/NodeInstanceRole"
+            }
+        ],
+        "RoleLastUsed": {
+            "LastUsedDate": "2026-12-11T06:21:49+00:00",
+            "Region": "ap-south-1"
+        }
+    }
+}

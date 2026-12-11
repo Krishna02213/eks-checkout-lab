@@ -1,19 +1,11 @@
 const path = require('node:path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 const express = require('express');
-const { Pool } = require('pg');
+const { createPool, migrate } = require('../shared/database');
 const { createClient } = require('redis');
 
 const products = require('../shared/catalog');
-const pool = new Pool({
-  host: process.env.POSTGRES_HOST || '127.0.0.1',
-  port: Number(process.env.POSTGRES_PORT || 5432),
-  user: process.env.POSTGRES_USER || 'checkout_lab',
-  database: process.env.POSTGRES_DB || 'checkout_lab',
-  password: process.env.POSTGRES_PASSWORD,
-  connectionTimeoutMillis: 3000,
-});
-pool.on('error', () => console.error(JSON.stringify({ event: 'database_connection_error' })));
+const pool = createPool();
 const redis = createClient({
   url: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
   socket: { connectTimeout: 3000, reconnectStrategy: false },
@@ -44,6 +36,7 @@ function responseCart(cartId, quantities) {
   return { cartId, currency: 'INR', items, total: items.reduce((total, item) => total + item.subtotal, 0) };
 }
 
+app.get('/live', (req, res) => res.json({ status: 'ok' }));
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -176,15 +169,17 @@ app.use((error, req, res, next) => {
 
 let server;
 async function start() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS carts (
+  await migrate(pool, 'cart', async client => {
+  await client.query(`CREATE TABLE IF NOT EXISTS carts (
     cart_id VARCHAR(80) PRIMARY KEY,
     items JSONB NOT NULL DEFAULT '{}'::jsonb,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
-  await pool.query(`CREATE TABLE IF NOT EXISTS cart_checkouts (
+  await client.query(`CREATE TABLE IF NOT EXISTS cart_checkouts (
     request_id UUID PRIMARY KEY, cart_id VARCHAR(80) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  });
   await redis.connect();
   const port = Number(process.env.CART_PORT || 3001);
   server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Cart Service: http://localhost:${port}`));

@@ -1,0 +1,118 @@
+{
+    "cluster": {
+        "name": "checkout-lab",
+        "arn": "arn:aws:eks:ap-south-1:946935221576:cluster/checkout-lab",
+        "createdAt": "2026-12-10T21:40:55.488000+05:30",
+        "version": "1.37",
+        "endpoint": "https://21F3F789C91D25B1D1EC4D0E8B46FEC5.gr7.ap-south-1.eks.amazonaws.com",
+        "roleArn": "arn:aws:iam::946935221576:role/eksctl-checkout-lab-cluster-ServiceRole-D3mRKrccZCIy",
+        "resourcesVpcConfig": {
+            "subnetIds": [
+                "subnet-03834baf4f2f092fc",
+                "subnet-03082803e5fb55f5f",
+                "subnet-0c90dfcfe1a059756",
+                "subnet-0eeb28d8178201c82",
+                "subnet-0ad35c762b7f9903c",
+                "subnet-09464728019affcc1"
+            ],
+            "securityGroupIds": [
+                "sg-0670bb2b9ea5b0c9a"
+            ],
+            "clusterSecurityGroupId": "sg-00ab4af1aa1530b4e",
+            "vpcId": "vpc-070a65c09d9961a58",
+            "endpointPublicAccess": true,
+            "endpointPrivateAccess": false,
+            "publicAccessCidrs": [
+                "0.0.0.0/0"
+            ],
+            "controlPlaneEgressMode": "AWS_MANAGED"
+        },
+        "kubernetesNetworkConfig": {
+            "serviceIpv4Cidr": "10.100.0.0/16",
+            "ipFamily": "ipv4",
+            "elasticLoadBalancing": {
+                "enabled": false
+            }
+        },
+        "logging": {
+            "clusterLogging": [
+                {
+                    "types": [
+                        "api",
+                        "audit",
+                        "authenticator",
+                        "controllerManager",
+                        "scheduler"
+                    ],
+                    "enabled": false
+                }
+            ]
+        },
+        "identity": {
+            "oidc": {
+                "issuer": "https://oidc.eks.ap-south-1.amazonaws.com/id/21F3F789C91D25B1D1EC4D0E8B46FEC5"
+            }
+        },
+        "status": "ACTIVE",
+        "certificateAuthority": {
+            "data": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURNVENDQWhtZ0F3SUJBZ0lRR0I3Z1J2bE1QUFZKRkRvT29FVXBIekFOQmdrcWhraUc5dzBCQVFzRkFEQW4KTVJBd0RnWURWUVFLRXdkQlYxTWdSVXRUTVJNd0VRWURWUVFERXdwcmRXSmxjbTVsZEdWek1CNFhEVEkyTVRJeApNREUyTVRFd00xb1hEVE14TVRJd09URTJNVEV3TTFvd0p6RVFNQTRHQTFVRUNoTUhRVmRUSUVWTFV6RVRNQkVHCkExVUVBeE1LYTNWaVpYSnVaWFJsY3pDQ0FTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUIKQU1qSXdNRVg5ODRKTWlHTUJxUzhxWFF0WU5vT1QvU1JsNHJBRHc2MExndDFZdkVOTW1pd3FCSWpNV3BFcHhtVgpLUC9tdklsL1ZOK2JvOUJ1N2ZrMFJoVlRVYytXVnlURzRkZ3lEamxSRnptbWJhQUxYQ0FTNWVDaHBPTXFTVmx4CjYwR1VYZFBLR3J6VzlzK1lXOWU1YnlMcmorRWM5dC9MbHhscTRYTWIrNUtSTjl3VE1qNXpwSnJHUjltM3MyTXQKWTErTG9mUWlpVEk5RmFXd2hyRWJOUkNUM05ZTndDazJuUFkxSG1WVGRIOVdybjdDWHk1NmdQTlpiV08xN05KRgpOT0NDay9ZRmhUTmNZckg5SHlPb0p6a0xaNW8vdWFwdVBTK2ltbm9tNW1vNlRueTBFL0dQTnRDU1BCdUhkLy92CnhHc09QM0IwNlZZYVVXS2xJZzhIZDVFQ0F3RUFBYU5aTUZjd0RnWURWUjBQQVFIL0JBUURBZ0trTUE4R0ExVWQKRXdFQi93UUZNQU1CQWY4d0hRWURWUjBPQkJZRUZBNUw5a1BldjR0WEdrMVhwaXhBUm1kMU9aV1FNQlVHQTFVZApFUVFPTUF5Q0NtdDFZbVZ5Ym1WMFpYTXdEUVlKS29aSWh2Y05BUUVMQlFBRGdnRUJBTUpWeWtmcVhOZFdaMEk5CnF0eUxqdHVaa0MxbFJTeFFORHZZNXFCaUFIL08yTGFZaFlTQm1Nb0oyMDF5QWFzZGl0MEtISnVvUW5wajEvTXkKSUJBa2U5aWhLS2tSaDBMV2tXZHh5cE5mL0E1ai9pM2NvTjhaU1NHRVBzSnpHenB5bTVaZlYyUnhkNEdUZU1XZQpGOU5pRnV6ZXlkTEZ2OVhXWVY1QU16R1JWVGY0TS9Ra3Z3UHFvSDVEUUdrTVZGNnZGVGI1QVRCMnhzWFUzQWFCCnpRQUJPelJDeEVqZkhERFEyaUxETEN2Zk11QVpDVVp3SWNmTm1xM1NBK3Q5azZ1SEhFSVk5NEsrVXpzMXNJdk4KVTZoZUwycFo1YjRZd1FUdi9lL3BXaWYycXJwdDRMSXpkNU5McFl4bVNmUWtOSWFVQXlvWUFzN1BBTXJ1RW1QTwppYVBzZjZFPQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==",
+            "active": {
+                "id": "db27554d-5ad0-3bf0-aac2-3738bf0b7ca2",
+                "activatedBy": "EKS"
+            }
+        },
+        "platformVersion": "eks.9",
+        "tags": {
+            "aws:cloudformation:stack-name": "eksctl-checkout-lab-cluster",
+            "alpha.eksctl.io/cluster-name": "checkout-lab",
+            "aws:cloudformation:stack-id": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1",
+            "eksctl.cluster.k8s.io/v1alpha1/cluster-name": "checkout-lab",
+            "alpha.eksctl.io/cluster-oidc-enabled": "false",
+            "aws:cloudformation:logical-id": "ControlPlane",
+            "alpha.eksctl.io/eksctl-version": "0.232.0",
+            "Name": "eksctl-checkout-lab-cluster/ControlPlane"
+        },
+        "accessConfig": {
+            "authenticationMode": "API_AND_CONFIG_MAP"
+        },
+        "upgradePolicy": {
+            "supportType": "EXTENDED"
+        },
+        "deletionProtection": false,
+        "controlPlaneScalingConfig": {
+            "tier": "standard"
+        },
+        "kubeApiServerConfig": {
+            "eventTtl": "60m",
+            "serviceNodePortRange": {
+                "minPort": 30000,
+                "maxPort": 32767
+            }
+        },
+        "kubeSchedulerConfig": {
+            "nodeResourcesFit": {
+                "scoringStrategy": {
+                    "type": "LeastAllocated",
+                    "resources": [
+                        {
+                            "name": "cpu",
+                            "weight": 1
+                        },
+                        {
+                            "name": "memory",
+                            "weight": 1
+                        }
+                    ]
+                }
+            }
+        },
+        "kubeControllerManagerConfig": {
+            "podGcControllerConfig": {
+                "terminatedPodGcThreshold": 12500
+            },
+            "horizontalPodAutoscalerControllerConfig": {
+                "horizontalPodAutoscalerSyncPeriod": "15s"
+            }
+        }
+    }
+}

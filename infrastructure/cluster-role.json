@@ -1,0 +1,52 @@
+{
+    "Role": {
+        "Path": "/",
+        "RoleName": "eksctl-checkout-lab-cluster-ServiceRole-D3mRKrccZCIy",
+        "RoleId": "AROA5Y6N4ZVEGBSR2VXGK",
+        "Arn": "arn:aws:iam::946935221576:role/eksctl-checkout-lab-cluster-ServiceRole-D3mRKrccZCIy",
+        "CreateDate": "2026-12-10T16:10:33+00:00",
+        "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {
+                        "Service": "eks.amazonaws.com"
+                    },
+                    "Action": [
+                        "sts:AssumeRole",
+                        "sts:TagSession"
+                    ]
+                }
+            ]
+        },
+        "Description": "",
+        "MaxSessionDuration": 3600,
+        "Tags": [
+            {
+                "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                "Value": "false"
+            },
+            {
+                "Key": "alpha.eksctl.io/cluster-name",
+                "Value": "checkout-lab"
+            },
+            {
+                "Key": "alpha.eksctl.io/eksctl-version",
+                "Value": "0.232.0"
+            },
+            {
+                "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                "Value": "checkout-lab"
+            },
+            {
+                "Key": "Name",
+                "Value": "eksctl-checkout-lab-cluster/ServiceRole"
+            }
+        ],
+        "RoleLastUsed": {
+            "LastUsedDate": "2026-12-11T06:05:10+00:00",
+            "Region": "ap-south-1"
+        }
+    }
+}

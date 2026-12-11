@@ -1,0 +1,120 @@
+{
+    "SecurityGroupRules": [
+        {
+            "SecurityGroupRuleId": "sgr-0def2f6f3dd372bf4",
+            "GroupId": "sg-00ab4af1aa1530b4e",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": true,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "ReferencedGroupInfo": {
+                "GroupId": "sg-00ab4af1aa1530b4e",
+                "UserId": "946935221576"
+            },
+            "Description": "Allows EFA traffic, which is not matched by CIDR rules.",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-0def2f6f3dd372bf4"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-0f856dcd50f3b6476",
+            "GroupId": "sg-023b58d071685f2c1",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": false,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "ReferencedGroupInfo": {
+                "GroupId": "sg-023b58d071685f2c1",
+                "UserId": "946935221576"
+            },
+            "Description": "Allow nodes to communicate with each other (all ports)",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-0f856dcd50f3b6476"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-087faa42ec563699c",
+            "GroupId": "sg-0670bb2b9ea5b0c9a",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": true,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "CidrIpv4": "0.0.0.0/0",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-087faa42ec563699c"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-07bfee7458574b101",
+            "GroupId": "sg-00ab4af1aa1530b4e",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": false,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "ReferencedGroupInfo": {
+                "GroupId": "sg-00ab4af1aa1530b4e",
+                "UserId": "946935221576"
+            },
+            "Description": "Allows EFA traffic, which is not matched by CIDR rules.",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-07bfee7458574b101"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-0bf396afecfbbd6cc",
+            "GroupId": "sg-023b58d071685f2c1",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": false,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "ReferencedGroupInfo": {
+                "GroupId": "sg-00ab4af1aa1530b4e",
+                "UserId": "946935221576"
+            },
+            "Description": "Allow managed and unmanaged nodes to communicate with each other (all ports)",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-0bf396afecfbbd6cc"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-032d77965d0b67bd0",
+            "GroupId": "sg-00ab4af1aa1530b4e",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": true,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "CidrIpv4": "0.0.0.0/0",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-032d77965d0b67bd0"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-0e70b0003ac2fa992",
+            "GroupId": "sg-023b58d071685f2c1",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": true,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "CidrIpv4": "0.0.0.0/0",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-0e70b0003ac2fa992"
+        },
+        {
+            "SecurityGroupRuleId": "sgr-0e5ac2af33abea483",
+            "GroupId": "sg-00ab4af1aa1530b4e",
+            "GroupOwnerId": "946935221576",
+            "IsEgress": false,
+            "IpProtocol": "-1",
+            "FromPort": -1,
+            "ToPort": -1,
+            "ReferencedGroupInfo": {
+                "GroupId": "sg-023b58d071685f2c1",
+                "UserId": "946935221576"
+            },
+            "Description": "Allow unmanaged nodes to communicate with control plane (all ports)",
+            "Tags": [],
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-south-1:946935221576:security-group-rule/sgr-0e5ac2af33abea483"
+        }
+    ]
+}

@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  HOST: "0.0.0.0"
+  POSTGRES_HOST: {{ required "Set database.host to the RDS endpoint" .Values.database.host | quote }}
+  POSTGRES_PORT: {{ .Values.database.port | quote }}
+  POSTGRES_DB: {{ .Values.database.name | quote }}
+  POSTGRES_USER: {{ .Values.database.user | quote }}
+  POSTGRES_SSL: {{ .Values.database.ssl | quote }}
+  REDIS_URL: {{ required "Set redis.url to the cache endpoint" .Values.redis.url | quote }}
+  CART_CACHE_TTL_SECONDS: {{ .Values.cart.cacheTtlSeconds | quote }}
+  ORDER_SERVICE_URL: "http://{{ .Release.Name }}-order.{{ .Release.Namespace }}.svc.cluster.local:80"
+  CART_API_HOST: "{{ .Release.Name }}-cart"
+  CART_API_PORT: "80"
+  ORDER_API_HOST: "{{ .Release.Name }}-order"
+  ORDER_API_PORT: "80"
+  AWS_REGION: {{ .Values.aws.region | quote }}
+  AWS_STS_REGIONAL_ENDPOINTS: "regional"
+  AWS_EC2_METADATA_DISABLED: "true"
+  DOCUMENTS_BUCKET: {{ .Values.aws.documentsBucket | quote }}
+  ORDER_QUEUE_URL: {{ .Values.aws.queueUrl | quote }}
+  ORDER_TOPIC_ARN: {{ .Values.aws.topicArn | quote }}

@@ -1,0 +1,48 @@
+{
+    "InternetGateways": [
+        {
+            "Attachments": [
+                {
+                    "State": "available",
+                    "VpcId": "vpc-070a65c09d9961a58"
+                }
+            ],
+            "InternetGatewayId": "igw-064063b21afd93bd5",
+            "OwnerId": "946935221576",
+            "Tags": [
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/InternetGateway"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "InternetGateway"
+                }
+            ]
+        }
+    ]
+}

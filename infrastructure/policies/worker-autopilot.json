@@ -1,0 +1,65 @@
+{
+  "Policies": [
+    {
+      "Policy": {
+        "Id": "IamPolicyAutopilot",
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:Decrypt"
+            ],
+            "Resource": [
+              "arn:aws:kms:ap-south-1:946935221576:key/def2604d-d68b-485c-a751-874fcf3c1744"
+            ],
+            "Condition": {
+              "StringEquals": {
+                "kms:ViaService": [
+                  "sns.ap-south-1.amazonaws.com",
+                  "sqs.ap-south-1.amazonaws.com"
+                ]
+              }
+            }
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:GenerateDataKey"
+            ],
+            "Resource": [
+              "arn:aws:kms:ap-south-1:946935221576:key/def2604d-d68b-485c-a751-874fcf3c1744"
+            ],
+            "Condition": {
+              "StringEquals": {
+                "kms:ViaService": [
+                  "sns.ap-south-1.amazonaws.com"
+                ]
+              }
+            }
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "sns:Publish"
+            ],
+            "Resource": [
+              "arn:aws:sns:ap-south-1:946935221576:checkout-lab-orders"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "sqs:DeleteMessage",
+              "sqs:ReceiveMessage"
+            ],
+            "Resource": [
+              "arn:aws:sqs:ap-south-1:946935221576:checkout-lab-orders"
+            ]
+          }
+        ]
+      },
+      "PolicyType": "Identity"
+    }
+  ]
+}

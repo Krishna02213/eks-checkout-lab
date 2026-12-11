@@ -1,0 +1,5 @@
+# Migration invariants only; this is not a full security assessment.
+rule preserve_every_resource {
+  Resources.*.DeletionPolicy == 'Retain'
+  Resources.*.UpdateReplacePolicy == 'Retain'
+}

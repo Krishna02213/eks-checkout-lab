@@ -1,0 +1,231 @@
+{
+    "SecurityGroups": [
+        {
+            "GroupId": "sg-0670bb2b9ea5b0c9a",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "ControlPlaneSecurityGroup"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/ControlPlaneSecurityGroup"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "SecurityGroupArn": "arn:aws:ec2:ap-south-1:946935221576:security-group/sg-0670bb2b9ea5b0c9a",
+            "OwnerId": "946935221576",
+            "GroupName": "eksctl-checkout-lab-cluster-ControlPlaneSecurityGroup-j3DXHtQH6w12",
+            "Description": "Communication between the control plane and worker nodegroups",
+            "IpPermissions": []
+        },
+        {
+            "GroupId": "sg-023b58d071685f2c1",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "aws:cloudformation:logical-id",
+                    "Value": "ClusterSharedNodeSecurityGroup"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "alpha.eksctl.io/cluster-oidc-enabled",
+                    "Value": "false"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-id",
+                    "Value": "arn:aws:cloudformation:ap-south-1:946935221576:stack/eksctl-checkout-lab-cluster/375df0b0-f4b4-11f1-a9cb-06ffc23137e1"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eksctl-checkout-lab-cluster/ClusterSharedNodeSecurityGroup"
+                },
+                {
+                    "Key": "alpha.eksctl.io/eksctl-version",
+                    "Value": "0.232.0"
+                },
+                {
+                    "Key": "aws:cloudformation:stack-name",
+                    "Value": "eksctl-checkout-lab-cluster"
+                },
+                {
+                    "Key": "eksctl.cluster.k8s.io/v1alpha1/cluster-name",
+                    "Value": "checkout-lab"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "SecurityGroupArn": "arn:aws:ec2:ap-south-1:946935221576:security-group/sg-023b58d071685f2c1",
+            "OwnerId": "946935221576",
+            "GroupName": "eksctl-checkout-lab-cluster-ClusterSharedNodeSecurityGroup-qv0geIJEAImI",
+            "Description": "Communication between all nodes in the cluster",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
+                        {
+                            "Description": "Allow nodes to communicate with each other (all ports)",
+                            "UserId": "946935221576",
+                            "GroupId": "sg-023b58d071685f2c1"
+                        },
+                        {
+                            "Description": "Allow managed and unmanaged nodes to communicate with each other (all ports)",
+                            "UserId": "946935221576",
+                            "GroupId": "sg-00ab4af1aa1530b4e"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-0f9417ffcc46cfb84",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "SecurityGroupArn": "arn:aws:ec2:ap-south-1:946935221576:security-group/sg-0f9417ffcc46cfb84",
+            "OwnerId": "946935221576",
+            "GroupName": "default",
+            "Description": "default VPC security group",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
+                        {
+                            "UserId": "946935221576",
+                            "GroupId": "sg-0f9417ffcc46cfb84"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-00ab4af1aa1530b4e",
+            "IpPermissionsEgress": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
+                        {
+                            "Description": "Allows EFA traffic, which is not matched by CIDR rules.",
+                            "UserId": "946935221576",
+                            "GroupId": "sg-00ab4af1aa1530b4e"
+                        }
+                    ],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "kubernetes.io/cluster/checkout-lab",
+                    "Value": "owned"
+                },
+                {
+                    "Key": "aws:eks:cluster-name",
+                    "Value": "checkout-lab"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "eks-cluster-sg-checkout-lab-1461538950"
+                }
+            ],
+            "VpcId": "vpc-070a65c09d9961a58",
+            "SecurityGroupArn": "arn:aws:ec2:ap-south-1:946935221576:security-group/sg-00ab4af1aa1530b4e",
+            "OwnerId": "946935221576",
+            "GroupName": "eks-cluster-sg-checkout-lab-1461538950",
+            "Description": "EKS created security group applied to ENI that is attached to EKS Control Plane master nodes, as well as any managed workloads.",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
+                        {
+                            "Description": "Allows EFA traffic, which is not matched by CIDR rules.",
+                            "UserId": "946935221576",
+                            "GroupId": "sg-00ab4af1aa1530b4e"
+                        },
+                        {
+                            "Description": "Allow unmanaged nodes to communicate with control plane (all ports)",
+                            "UserId": "946935221576",
+                            "GroupId": "sg-023b58d071685f2c1"
+                        }
+                    ],
+                    "IpRanges": [],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                }
+            ]
+        }
+    ]
+}

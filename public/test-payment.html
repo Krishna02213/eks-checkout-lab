@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment demo · Checkout Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/test-payment.js" defer></script>
+</head>
+<body>
+  <header class="header"><div class="container header-inner"><a class="brand" href="/">Checkout<span>Lab</span></a><a href="/#orders">Back to orders</a></div></header>
+  <main class="container payment-demo">
+    <div class="intro"><p class="eyebrow">PRACTICE CHECKOUT</p><h1>Payment demo.</h1><p>A temporary checkout walkthrough for your lab order.</p></div>
+    <p class="demo-note"><strong>Demo only.</strong> No payment provider is connected. No money is collected, and this page cannot mark an order paid or send a payment notification. Do not enter real payment details.</p>
+    <section class="panel" aria-labelledby="lookup-title">
+      <h2 id="lookup-title">Find your order</h2>
+      <form id="demo-lookup" class="lookup">
+        <label for="demo-order-id">Order ID</label>
+        <div class="lookup-controls"><input id="demo-order-id" name="orderId" maxlength="36" required placeholder="Paste your order ID"><button type="submit">Load order</button></div>
+        <label for="demo-cart-id" class="demo-cart-label">Cart reference</label>
+        <div class="lookup-controls"><input id="demo-cart-id" name="cartId" maxlength="80" required placeholder="Filled from this browser’s cart"></div>
+        <p class="small">The cart reference must match the order. You can find it under Your cart on the shop page.</p>
+      </form>
+    </section>
+    <p id="demo-message" role="status" aria-live="polite"></p>
+    <section id="demo-summary" class="panel" aria-labelledby="summary-title" hidden>
+      <h2 id="summary-title">Order summary</h2>
+      <p id="demo-reference" class="order-id"></p>
+      <ul id="demo-items" class="order-items"></ul>
+      <div class="total"><span>Order total</span><strong id="demo-total"></strong></div>
+      <p>Saved order status: <strong id="demo-status"></strong></p>
+      <p class="small">Try the checkout controls below. Your saved payment status stays unchanged.</p>
+      <div class="demo-actions"><button id="demo-continue" class="primary" type="button">Run checkout demo</button><button id="demo-cancel" type="button">Cancel demo</button></div>
+      <p id="demo-result" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer class="container">Checkout Lab · Practice checkout · No payment processed</footer>
+</body>
+</html>

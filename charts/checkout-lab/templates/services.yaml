@@ -4,6 +4,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ $.Release.Name }}-{{ $component }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: {{ if eq $component "cart" }}"/health"{{ else if eq $component "order" }}"/order/health"{{ else }}"/"{{ end }}
 spec:
   type: ClusterIP
   selector:

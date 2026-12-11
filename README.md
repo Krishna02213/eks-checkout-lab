@@ -1,280 +1,209 @@
-# Checkout Lab
+# EKS Checkout Lab
 
-A basic local shopping website for the Kubernetes assignment. Cart Service
-and Order Service run as separate Node.js processes. PostgreSQL stores carts,
-orders, and local demo documents; Redis caches cart reads for 30 seconds.
+A basic shopping application deployed on AWS EKS. Terraform describes AWS
+infrastructure and Helm manages Kubernetes workloads. The website is available
+at https://krishnasenportfolio.win and the temporary payment walkthrough is at
+https://krishnasenportfolio.win/test-payment.
 
-Razorpay is deliberately deferred. Every order remains **Pending payment**.
-No payment is collected or marked successful, and no notification is sent.
+## Status
 
-## Current project status
+Verified on 11 December 2026:
 
-This repository is a work-in-progress snapshot of the instructor's lab.
+- Cart and Order each run two Ready replicas behind ClusterIP Services.
+- Website and SQS worker each run one replica.
+- ALB routes `/api/cart` to Cart, `/order` to Order, and `/` to the website.
+- Cloudflare DNS points to the ALB. ACM provides HTTPS; HTTP redirects to HTTPS.
+- Cart stores data in private, encrypted RDS PostgreSQL and caches reads in
+  encrypted Redis over TLS. Natural 30-second expiry, RDS recovery, and cache
+  refill were demonstrated against EKS.
+- Cart calls Order using Kubernetes Service DNS. Checkout creates a pending
+  order with a server-computed amount and supports safe retries.
+- Documents are encrypted in private S3, with object keys stored in RDS.
+  Retrieval by order ID and cart reference works; anonymous S3 access returns 403.
+- An explicitly labelled infrastructure test exercised SQS -> worker -> SNS.
+  The worker recorded an SNS message ID in RDS. Inbox delivery has not yet been
+  independently confirmed.
+- An Order pod was replaced; two replicas recovered and the saved order and
+  document remained accessible.
+- ECR image `v3` is deployed for `linux/amd64`. Helm release status is deployed.
+- The latest Terraform plan reports no changes.
 
-- Local cart persistence, Redis TTL/fallback, pending checkout, order lookup,
-  and backend document upload/download are implemented and tested.
-- Docker Compose runs the website, Cart Service, Order Service, PostgreSQL,
-  and Redis as separate containers.
-- An AMD64 image tagged `v1` has been pushed to the private `checkout-lab` ECR
-  repository in `ap-south-1`.
-- The `checkout-lab` EKS cluster has one Ready `c7i-flex.large` worker in the
-  `app-workers-v2` managed node group. The original `t3.medium` group's launch
-  was rejected by the account's Free Tier restrictions; its deletion was requested.
-- Terraform has imported 18 existing resources: ECR, the VPC, six subnets,
-  four route tables, and six subnet associations. State is intentionally not
-  committed to this repository.
-- Helm chart metadata, values, and three ClusterIP Service templates exist.
-  Deployments and Ingress templates are not implemented, and the application
-  is not yet deployed on EKS.
+**The full assignment is not complete.** The payment page is a practice UI,
+not a payment provider: it only reads orders, does not accept payment details,
+does not mark orders paid, and does not emit payment events. Real server-side
+payment verification remains outstanding. The instructor's original requirement
+specifies Razorpay Test Mode; the temporary generic page does not replace it.
 
-EKS and its networking were originally provisioned with `eksctl`/CloudFormation.
-Terraform migration is incomplete: importing resources does not remove their
-CloudFormation ownership. Ownership transfer and the remaining resource
-definitions must be finished before either tool is used to modify or destroy
-those shared resources. ECR was created separately and imported into Terraform.
+CloudFormation ownership transfer completed on 11 December 2026. All 30
+resources were retained, both original stack records are DELETE_COMPLETE, and
+the post-transfer Terraform plan reports no changes. EKS and the public website
+remained healthy. See [docs/ownership-transfer.md](docs/ownership-transfer.md)
+for the verified migration record. AWS resources remain running and billable;
+actual cleanup is a separate, destructive operation.
 
-Inventory JSON files and import declarations describe this particular lab
-account. They are migration records, not a reusable cluster-creation module.
-Future AWS resources will be managed with Terraform and Kubernetes resources
-with Helm. Database/cache addresses in Helm values are still placeholders.
+## Architecture
 
-## Start
+```text
+Browser -> Cloudflare DNS -> ALB HTTPS
+  /api/cart -> Cart x2 -> Redis (TLS, 30-second TTL)
+                      -> RDS PostgreSQL (verified TLS)
+                      -> Order x2 through Kubernetes DNS
+  /order    -> Order x2 -> RDS order rows and S3 object keys
+                       -> private S3 documents
+  /         -> website x1
 
-Requires Node.js 20 or newer and Docker Desktop.
+Verified payment [OUTSTANDING] -> paid event in RDS outbox
+  -> Order relay -> SQS -> worker -> SNS -> confirmed email subscription
 
-On a fresh checkout, copy `.env.example` to `.env` and replace the database
-password placeholder with a random development password. An ignored `.env`
-already exists in the original workspace. Do not commit credentials.
-
-```sh
-npm install
-docker compose up -d --wait
-npm run dev
+Explicit lab.notification_test -> SQS -> worker -> SNS
+  (infrastructure test only; leaves the order pending)
 ```
 
-Open http://localhost:3000. Keep the terminal running; Ctrl+C stops all three
-Node.js processes. If you previously started `npm start` or `npm run start:cart`,
-stop those before running `npm run dev` so their ports are available.
+Order and worker use IAM roles through EKS IRSA. The Load Balancer Controller
+has its own role. AWS SDK v3 uses temporary role credentials. The RDS password
+is managed by Secrets Manager and sent to a Kubernetes Secret through stdin;
+it is not written to deployment values or source control.
 
-For separate terminals, use `npm start`, `npm run start:cart`, and
-`npm run start:order` instead of `npm run dev`.
+This is a learning application with no sign-in. Cart references are lookup
+identifiers, not authentication. Use only non-sensitive demonstration data.
 
-| Component | Local address |
-| --- | --- |
-| Website | http://localhost:3000 |
-| Cart Service | http://localhost:3001 |
-| Order Service | http://localhost:3002 |
-| PostgreSQL | 127.0.0.1:5432 |
-| Redis | 127.0.0.1:6379 |
+## Workspace and prerequisites
 
-Listeners default to localhost; containers set `HOST=0.0.0.0` and publish
-only the website on the host's loopback interface. Service connection
-overrides are in `.env.example`; the website also supports `PORT`,
-`CART_API_HOST`, `CART_API_PORT`, `ORDER_API_HOST`, and `ORDER_API_PORT`.
-`ORDER_SERVICE_URL` is used by Cart Service for checkout.
+The original workspace is `/Users/Ayush/Desktop/DEVOPS_D2`. AWS account
+`946935221576`, region `ap-south-1`, EKS context `checkout-lab`, node group
+`app-workers-v2`. The worker uses AMD64 `c7i-flex.large`. The failed original
+`t3.medium` group has been deleted.
 
-## Run with Docker Compose
-
-After creating your ignored `.env` file as described above:
+Requires AWS CLI with an authenticated `aws login` session, Terraform, kubectl,
+Helm, Node.js 20+, and Docker Desktop with Buildx. Verify the account before
+cloud operations:
 
 ```sh
-docker build -t checkout-lab:local .
-docker compose -f compose.yaml -f compose.apps.yaml up -d --wait
+aws sts get-caller-identity
+kubectl --context checkout-lab get nodes
 ```
 
-Open http://localhost:8080. Cart and Order communicate over the Compose
-network using service names. The same image is reused with separate startup
-commands for each application.
+The local Terraform state is required to manage the existing lab. A fresh clone
+must not be applied as if no resources exist. Restore the original state securely
+or perform reviewed imports. Preserve
+`bootstrap_cluster_creator_admin_permissions = true`; changing it can propose
+replacement of the existing cluster.
 
-Stop the containerized setup with:
+## Build and deploy an update
 
-```sh
-docker compose -f compose.yaml -f compose.apps.yaml down
-```
-
-## ECR image
-
-The current node uses AMD64, so an ARM64 image built by default on an Apple
-Silicon Mac will not match it. These are the commands used for the current
-image (the repository already exists):
+ECR tags are immutable. Use a new tag for each build; `v3` already exists.
+Update the image tag in `scripts/configure-eks.js` and
+`charts/checkout-lab/values.yaml` to the new tag before deployment.
 
 ```sh
 aws ecr get-login-password --region ap-south-1 \
   | docker login --username AWS --password-stdin \
     946935221576.dkr.ecr.ap-south-1.amazonaws.com
-docker buildx build --platform linux/amd64 --load \
-  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v1 .
-docker push 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v1
+# Example only: v4 must match the new deployment tag chosen above.
+docker buildx build --platform linux/amd64 \
+  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v4 --push .
+node scripts/deploy-eks.js
 ```
 
-ECR tags are immutable; use a new tag such as `v2` for a subsequent build,
-and update Helm values accordingly. Credentials, state, saved plans, and
-local Terraform working directories are excluded from Git and Docker builds.
+The script reads Terraform outputs, prepares the database Secret and non-secret
+Helm values, installs/updates the controller, and deploys the application. The
+controller chart is pinned to `3.7.1`, with `keepTLSSecret=true` so repeated
+upgrades preserve its webhook CA and certificate. This avoids the certificate
+mismatch encountered during the first v3 rollout.
 
-## Terraform and Helm progress
+Cloudflare needs two distinct DNS-only CNAMEs: ACM's validation record (keep for
+renewal) and the root website record targeting the current Ingress ALB hostname.
+The AWS-generated ALB hostname should be read from Ingress, not hardcoded for a
+future recreated environment.
+
+## Demonstration steps
+
+1. Open the website, add items, and reload the cart twice. A saved cart loads
+   from PostgreSQL on a cache miss, then from Redis.
+2. Wait over 30 seconds after a cache refill and reload. The same cart recovers
+   from RDS and refills Redis. Cache hits do not extend the TTL.
+3. Create an order. Note the order ID and the pending payment status. The cart
+   removes purchased quantities after Order Service acknowledges checkout.
+4. Upload a text file or PDF, then download it. Find the same order by ID using
+   the same browser/cart reference. Documents are limited to 1 MB.
+5. Select **Try payment demo**. Load the order and try the demo or cancellation
+   controls. The saved order remains pending; this is not payment verification.
+6. Run the labelled notification smoke test on an existing order; check worker
+   logs and the SNS message ID, then confirm the LAB TEST email in the inbox.
+7. Replace one Order pod and verify both replicas become Ready; retrieve the
+   existing order and document again.
+8. Capture evidence, finish real payment verification, and only then tear down
+   resources using the reviewed cleanup procedure.
+
+An automated public integration test creates unique lab data and checks cache
+expiry, pending checkout, S3 upload, retrieval, and incorrect-cart rejection:
 
 ```sh
-terraform -chdir=infrastructure/terraform init
-terraform -chdir=infrastructure/terraform validate
-helm lint charts/checkout-lab
-helm template checkout-lab charts/checkout-lab
+node scripts/verify-eks.js
 ```
 
-Terraform state exists only in the original local workspace. A fresh clone
-does not contain that state: do not apply from a clone without restoring
-the state securely or completing a reviewed import plan. The saved binary
-plans are also excluded. `.terraform.lock.hcl` is committed for reproducibility.
-The AWS provider's `-generate-config-out` operation crashed during VPC import;
-explicit resource definitions and reviewed import-only plans were used instead.
+It writes ignored `eks-smoke-result.log` with the cart/order references. The
+script uses public DNS explicitly to avoid stale local negative DNS caches and
+still verifies the hostname's HTTPS certificate. Test data is retained for the
+notification and pod replacement demonstrations.
 
-The last reviewed routing plan contained `10 to import, 0 to add, 0 to change,
-0 to destroy`; those resources are now recorded in the original Terraform state.
+Notification infrastructure test (replace the UUID with an existing order):
 
-`helm template` currently renders Services only; a successful Helm lint is
-not evidence of a running Kubernetes application.
-
-## Try the website
-
-1. Add a Notebook. Change its quantity or remove an item. The server computes
-   totals using integer paise and its own product prices.
-2. Select **Reload cart**. Repeat reads show **Loaded from Redis cache**.
-3. Wait over 30 seconds after the last database/cache-refill read and reload.
-   The same cart loads from PostgreSQL, then refills Redis. Cache hits do not
-   extend the TTL. The Cart Service terminal logs `cache_hit`, `cache_miss`,
-   `database_read`, and `database_write`, with the cart ID.
-4. Select **Create order**. Cart Service calls Order Service over HTTP, which
-   saves an immutable item/price snapshot as a pending order. Purchased
-   quantities are removed from the cart. The order ID appears under Your orders.
-5. Upload a PDF or UTF-8 text document up to 1 MB. Its metadata and bytes are
-   saved in the local PostgreSQL database. Use its download link to retrieve it.
-6. Paste the order ID into **Find an order**. Its details and document link
-   are retrieved from Order Service. A missing ID shows an error.
-7. Refresh the page. Cart, orders, and documents reload from the backend.
-
-Only the cart ID and a temporary checkout retry ID are kept in browser
-storage. Use the same browser and origin to keep access to the same cart.
-Clearing browser storage generates a new cart ID; it does not delete saved
-database records. Earlier browser-only demo carts/orders are left untouched
-but are not imported or displayed by the current application.
-
-Checkout uses a stable request UUID, which also becomes the order ID. If a
-response is lost, **Retry pending checkout** uses that UUID to avoid duplicate
-orders. Keep retrying with the same reference; cart changes are disabled until
-the result is resolved. A completed checkout replay does not clear a new cart.
-
-## Request flow
-
-```text
-Browser :3000
-  /api/cart/... -> website's local proxy -> Cart Service :3001
-                                             |-> Redis cache (30-second TTL)
-                                             |-> PostgreSQL carts
-                                             |-> Order Service :3002 on checkout
-  /order/...    -> website's local proxy -> Order Service :3002
-                                             |-> PostgreSQL orders/documents
+```sh
+kubectl --context checkout-lab -n checkout-lab \
+  exec deployment/checkout-lab-order -- \
+  node scripts/notification-smoke.js EXISTING_ORDER_UUID
+kubectl --context checkout-lab -n checkout-lab \
+  logs deployment/checkout-lab-worker --tail=30
 ```
 
-The proxy is for local development. Kubernetes Ingress will later route the
-same paths to separate ClusterIP Services, and `ORDER_SERVICE_URL` will use
-the internal Kubernetes service DNS name.
+`notification_sent` means SNS accepted the message; separately check inbox
+receipt. The worker rejects `order.paid` events for orders that are not paid.
+The outbox relay exists, but no payment verifier currently produces paid events.
 
-## API
+## Local development and checks
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | Cart :3001 `/health` | Database/cache status |
-| GET | `/api/cart/:cartId` | Cart and its data source |
-| POST | `/api/cart/:cartId/items` | Add `{ "productId": "notebook", "quantity": 1 }` |
-| PUT | `/api/cart/:cartId/items/:productId` | Set `{ "quantity": 2 }` |
-| DELETE | `/api/cart/:cartId/items/:productId` | Remove an item |
-| POST | `/api/cart/:cartId/checkout` | Create order with `{ "requestId": "a-v4-uuid" }` |
-| GET | `/order/health` | Order database status |
-| GET | `/order?cartId=...` | Latest 50 orders for a cart |
-| GET | `/order/:orderId?cartId=...` | Find a saved order |
-| PUT | `/order/:orderId/document?cartId=...&filename=invoice.txt` | Upload raw bytes as `application/octet-stream` |
-| GET | `/order/:orderId/document?cartId=...` | Download the saved document |
+Copy `.env.example` to ignored `.env` and choose a local database password.
+The original workspace already has `.env`; do not overwrite it unnecessarily.
 
-Order Service also accepts `POST /order` from Cart Service with
-`requestId`, `cartId`, and item IDs/quantities. It computes its own prices.
-These learning APIs have no sign-in; a cart ID is a reference, not secure
-authentication. Keep this setup on localhost until access controls are addressed.
+```sh
+npm ci
+docker compose up -d --wait
+npm run dev
+```
 
-## Checks and troubleshooting
-
-With PostgreSQL and Redis running:
+Open http://localhost:3000. The local website proxies API calls to Cart on
+3001 and Order on 3002. Local documents use database bytes when no S3 bucket is
+configured. `npm run start:worker` requires cloud queue/topic configuration.
 
 ```sh
 npm test
+terraform -chdir=infrastructure/terraform validate
+terraform -chdir=infrastructure/terraform plan
+helm lint charts/checkout-lab -f charts/checkout-lab/values-aws.json
+kubectl --context checkout-lab -n checkout-lab get deployments,pods,services,ingress
 ```
 
-The tests start separate temporary service processes, use unique test carts,
-exercise the real local database/cache, and delete only their own test rows.
-They verify cart persistence, TTL expiry/refill, concurrent additions,
-checkout retries, server totals, document round trips, invalid/oversized
-uploads, and frontend request handling. They do not simulate a Razorpay
-payment or AWS services. Frontend logic tests use a minimal DOM harness;
-they are not full browser layout tests.
+The local tests cover real PostgreSQL/Redis operations, checkout retries,
+concurrent additions, document handling, invalid inputs, and frontend service
+calls. They do not simulate successful payments. Generated values, Terraform
+state/plans, local tfvars, logs, `.env`, and `.migration` are Git-ignored.
+The RDS CA bundle in `certificates/` is public trust material, not a private key.
 
-Useful checks:
+## Cleanup
 
-```sh
-docker compose ps
-curl http://localhost:3001/health
-curl http://localhost:3002/order/health
-```
-
-For cart failures, check Cart Service logs, PostgreSQL, and Redis. For checkout
-failures, follow the order ID through both service logs and inspect
-`ORDER_SERVICE_URL`. For document failures, check Order Service and the file
-size/type. A 502 from the website usually means a backend is unavailable.
-
-PostgreSQL row locks prevent concurrent cart writes from losing items.
-Redis is disposable; cache failures fall back to PostgreSQL. Restart Cart
-Service after restoring a dropped Redis connection. Cache reads and concurrent
-writes can temporarily show an older cart until TTL expiry; cache consistency
-still needs hardening before production. Tables are created automatically
-on startup for this lab; production would use versioned migrations.
-
-## Remaining instructor requirements
-
-- Razorpay Test Mode and server-side payment verification (deferred).
-- Payment event -> SQS -> worker -> SNS confirmed email notification.
-- Private S3 documents with object keys in RDS instead of local database bytes.
-- Complete Terraform management/ownership transfer for EKS, networking, and IAM.
-- RDS and Redis in the VPC, replacing the local Docker dependencies.
-- Helm Deployments with two replicas of each application and internal Service DNS.
-- Workload IAM roles and AWS service access.
-- ALB Ingress, DNS, HTTPS, pod replacement, and the full AWS demo logs.
-
-## Stop and clean up
-
-Stop `npm run dev` with Ctrl+C. Then stop PostgreSQL/Redis:
-
-```sh
-docker compose down
-```
-
-The PostgreSQL volume preserves carts, orders, and documents. Only when you
-want to permanently delete that local lab data, use `docker compose down -v`.
-Redis cache data is disposable. AWS resources already exist for this lab and
-remain billable independently of local containers. Complete the Terraform/
-CloudFormation ownership migration before defining the final AWS teardown
-procedure; neither a blind `terraform destroy` nor deleting the existing
-CloudFormation stacks is currently a complete or safe cleanup procedure.
+Follow [docs/cleanup.md](docs/cleanup.md). Capture the instructor's evidence first.
+Local `docker compose down` does not stop AWS billing. A retained CloudFormation
+resource also continues to incur charges. No live AWS teardown has been run.
 
 ## Files
 
-- `public/`: shopping page and browser interactions
-- `server.js`: website server and local API proxy
-- `services/cart/server.js`: cart/cache/database flow and checkout caller
-- `services/order/server.js`: pending orders and local documents
-- `services/shared/catalog.js`: server-owned product catalog
-- `compose.yaml`: PostgreSQL and Redis
-- `compose.apps.yaml`: application containers and their connections
-- `Dockerfile`: shared application image
-- `infrastructure/eks-cluster.yaml`: original eksctl configuration (migration reference)
-- `infrastructure/terraform/`: current Terraform definitions and import declarations
-- `infrastructure/*.json`: existing AWS resource inventory for migration
-- `charts/checkout-lab/`: partial Helm chart
-- `scripts/dev.js`: starts/stops the three local Node.js processes
-- `tests/local-flow.test.js`: local integration and frontend logic checks
+- `public/`: basic shop and generic payment demo.
+- `services/cart/`, `services/order/`, `services/worker/`: application services.
+- `services/shared/`: catalog and verified-TLS database helpers.
+- `infrastructure/terraform/`: AWS definitions and existing-resource imports.
+- `infrastructure/policies/`: workload IAM policies and migration checks.
+- `charts/checkout-lab/`: Deployments, service accounts, config, Services, Ingress.
+- `scripts/`: configure/deploy, public integration test, notification test, and
+  read-only ownership-transfer preparation.
+- `docs/`: ownership-transfer and cleanup procedures.

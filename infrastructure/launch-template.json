@@ -1,0 +1,88 @@
+{
+    "LaunchTemplateVersions": [
+        {
+            "LaunchTemplateId": "lt-0db408d5d64553803",
+            "LaunchTemplateName": "eksctl-checkout-lab-nodegroup-app-workers-v2",
+            "VersionNumber": 1,
+            "CreateTime": "2026-12-10T16:27:54+00:00",
+            "CreatedBy": "arn:aws:iam::946935221576:user/user1",
+            "DefaultVersion": true,
+            "LaunchTemplateData": {
+                "BlockDeviceMappings": [
+                    {
+                        "DeviceName": "/dev/xvda",
+                        "Ebs": {
+                            "Iops": 3000,
+                            "VolumeSize": 20,
+                            "VolumeType": "gp3",
+                            "Throughput": 125
+                        }
+                    }
+                ],
+                "TagSpecifications": [
+                    {
+                        "ResourceType": "instance",
+                        "Tags": [
+                            {
+                                "Key": "Name",
+                                "Value": "checkout-lab-app-workers-v2-Node"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-name",
+                                "Value": "app-workers-v2"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-type",
+                                "Value": "managed"
+                            }
+                        ]
+                    },
+                    {
+                        "ResourceType": "volume",
+                        "Tags": [
+                            {
+                                "Key": "Name",
+                                "Value": "checkout-lab-app-workers-v2-Node"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-name",
+                                "Value": "app-workers-v2"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-type",
+                                "Value": "managed"
+                            }
+                        ]
+                    },
+                    {
+                        "ResourceType": "network-interface",
+                        "Tags": [
+                            {
+                                "Key": "Name",
+                                "Value": "checkout-lab-app-workers-v2-Node"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-name",
+                                "Value": "app-workers-v2"
+                            },
+                            {
+                                "Key": "alpha.eksctl.io/nodegroup-type",
+                                "Value": "managed"
+                            }
+                        ]
+                    }
+                ],
+                "SecurityGroupIds": [
+                    "sg-00ab4af1aa1530b4e"
+                ],
+                "MetadataOptions": {
+                    "HttpTokens": "required",
+                    "HttpPutResponseHopLimit": 2
+                }
+            },
+            "Operator": {
+                "Managed": false
+            }
+        }
+    ]
+}

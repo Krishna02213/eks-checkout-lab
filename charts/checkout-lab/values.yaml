@@ -1,6 +1,6 @@
 image:
   repository: 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab
-  tag: v1
+  tag: v3
   pullPolicy: IfNotPresent
 
 cart:
@@ -16,6 +16,24 @@ website:
   replicas: 1
   port: 3000
 
+worker:
+  replicas: 1
+  port: 3003
+
+aws:
+  region: ap-south-1
+  documentsBucket: ""
+  queueUrl: ""
+  topicArn: ""
+
+serviceAccounts:
+  cart: {}
+  website: {}
+  order:
+    roleArn: ""
+  worker:
+    roleArn: ""
+
 database:
   host: ""
   port: 5432
@@ -23,6 +41,15 @@ database:
   user: checkout_lab
   existingSecret: checkout-lab-db
   passwordKey: password
+  ssl: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
 
 redis:
   url: ""
