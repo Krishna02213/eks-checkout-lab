@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKS checkout lab flow</title>
+<meta name="claude:search" content="A one-page explainer of an AWS EKS shopping lab: an architecture diagram showing how a request moves from the browser through DNS, a load balancer and Kubernetes pods to Redis, RDS, S3, SQS and SNS. Short step tables cover checkout, Kubernetes objects, the CI/CD pipeline, folders and troubleshooting. Dark navy system diagram, like a cloud architecture cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#16224d;--ink:#e9ecf8;--dim:#a9b2d6;--line:#2c3a73;--y:#f7e463;--c:#4fc1c6;--b:#3b4fd8;--r:#e8452c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 56px}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);max-width:20ch}
+h2{font-size:clamp(22px,3vw,28px);margin:48px 0 14px}
+p{max-width:70ch;color:var(--dim);margin:10px 0 0}
+figure{margin:24px 0 0;background:var(--card);border-radius:10px;padding:16px}
+svg{display:block;width:100%;height:auto}
+figcaption{color:var(--dim);font-size:14px;margin-top:10px}
+.k{display:inline-block;width:22px;height:3px;vertical-align:middle;margin:0 6px 0 12px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-weight:600}
+.flow i{font-style:normal;color:var(--y);font-weight:600}
+.flow.cd i{color:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;color:var(--dim);font-weight:600;border-bottom:2px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+code{font-size:13px;color:var(--y);overflow-wrap:anywhere}
+.n{color:var(--y);font-family:"Red Hat Display",sans-serif;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:0 40px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}td:first-child{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:400}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<main>
+<h1>How a checkout moves through the EKS lab</h1>
+<p>Public URL → load balancer → Kubernetes pods → Redis, RDS, S3, then an order event through SQS and SNS to an email.</p>
+
+<figure>
+<svg viewBox="0 0 1040 620" role="img" aria-label="Browser reaches Cloudflare DNS and the ALB, which routes to Website, Cart and Order pods in EKS. Cart uses Redis and RDS and calls Order. Order uses RDS, S3 and SQS. The worker reads SQS and publishes to SNS, which emails the customer.">
+<defs>
+<marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7e463"/></marker>
+<marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e9ecf8"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4fc1c6"/></marker>
+</defs>
+<g font-family="Red Hat Text, sans-serif" font-size="13" fill="#e9ecf8">
+<!-- VPC and EKS boundaries -->
+<rect x="20" y="100" width="760" height="380" rx="10" fill="none" stroke="#3b4fd8" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="36" y="124" fill="#a9b2d6">VPC (ap-south-1)</text>
+<rect x="40" y="190" width="720" height="180" rx="8" fill="#0b1433" stroke="#3b4fd8"/>
+<text x="56" y="212" fill="#a9b2d6">EKS cluster · worker node c7i-flex.large</text>
+
+<!-- Boxes -->
+<g fill="#1d2b5e" stroke="#e9ecf8">
+<rect x="60" y="30" width="160" height="44" rx="6"/>
+<rect x="320" y="30" width="160" height="44" rx="6"/>
+<rect x="300" y="120" width="200" height="44" rx="6" stroke="#f7e463"/>
+<rect x="60" y="230" width="140" height="50" rx="6"/>
+<rect x="250" y="230" width="140" height="50" rx="6"/>
+<rect x="440" y="230" width="140" height="50" rx="6"/>
+<rect x="600" y="230" width="140" height="50" rx="6"/>
+<rect x="200" y="410" width="130" height="44" rx="6"/>
+<rect x="360" y="410" width="130" height="44" rx="6"/>
+<rect x="440" y="510" width="140" height="44" rx="6"/>
+<rect x="600" y="510" width="140" height="44" rx="6" stroke="#4fc1c6"/>
+<rect x="780" y="510" width="110" height="44" rx="6" stroke="#4fc1c6"/>
+<rect x="920" y="510" width="100" height="44" rx="6"/>
+</g>
+<g text-anchor="middle" font-weight="600">
+<text x="140" y="57">Browser</text>
+<text x="400" y="57">Cloudflare DNS</text>
+<text x="400" y="147">ALB · HTTPS · Ingress</text>
+<text x="130" y="252">Website</text>
+<text x="320" y="252">Cart</text>
+<text x="510" y="252">Order</text>
+<text x="670" y="252">Worker</text>
+<text x="265" y="437">Redis</text>
+<text x="425" y="437">RDS Postgres</text>
+<text x="510" y="537">S3 (private)</text>
+<text x="670" y="537">SQS queue</text>
+<text x="835" y="537">SNS topic</text>
+<text x="970" y="537">Email</text>
+</g>
+<g text-anchor="middle" font-size="11.5" fill="#a9b2d6">
+<text x="130" y="270">1 pod</text>
+<text x="320" y="270">2 pods · ClusterIP</text>
+<text x="510" y="270">2 pods · ClusterIP</text>
+<text x="670" y="270">1 pod</text>
+</g>
+
+<!-- Request path (yellow) -->
+<g stroke="#f7e463" stroke-width="2" fill="none">
+<line x1="220" y1="52" x2="318" y2="52" marker-end="url(#ay)"/>
+<line x1="400" y1="74" x2="400" y2="118" marker-end="url(#ay)"/>
+<polyline points="400,164 400,178 130,178 130,228" marker-end="url(#ay)"/>
+<polyline points="400,178 320,178 320,228" marker-end="url(#ay)"/>
+<polyline points="400,178 510,178 510,228" marker-end="url(#ay)"/>
+</g>
+<g font-size="12" fill="#f7e463">
+<text x="232" y="44">HTTPS</text>
+<text x="408" y="101">CNAME</text>
+<text x="136" y="210">/</text>
+<text x="326" y="210">/api/cart</text>
+<text x="516" y="210">/order</text>
+</g>
+
+<!-- Data calls (white) -->
+<g stroke="#e9ecf8" stroke-width="1.6" fill="none">
+<line x1="390" y1="255" x2="438" y2="255" marker-end="url(#aw)"/>
+<line x1="295" y1="280" x2="268" y2="408" marker-end="url(#aw)"/>
+<line x1="345" y1="280" x2="405" y2="408" marker-end="url(#aw)"/>
+<line x1="480" y1="280" x2="450" y2="408" marker-end="url(#aw)"/>
+<line x1="545" y1="280" x2="545" y2="508" marker-end="url(#aw)"/>
+</g>
+<g font-size="11.5" fill="#e9ecf8">
+<text x="394" y="246">checkout</text>
+<text x="394" y="296">k8s DNS</text>
+<text x="196" y="352">cache 30s</text>
+<text x="380" y="352">carts</text>
+<text x="472" y="388" text-anchor="end">orders</text>
+<text x="552" y="400">docs</text>
+</g>
+
+<!-- Event path (cyan) -->
+<g stroke="#4fc1c6" stroke-width="2" fill="none">
+<line x1="565" y1="280" x2="640" y2="508" marker-end="url(#ac)"/>
+<line x1="700" y1="510" x2="700" y2="282" marker-end="url(#ac)"/>
+<line x1="740" y1="270" x2="825" y2="508" marker-end="url(#ac)"/>
+<line x1="890" y1="532" x2="918" y2="532" marker-end="url(#ac)"/>
+</g>
+<g font-size="11.5" fill="#4fc1c6">
+<text x="612" y="440" text-anchor="end">order.paid</text>
+<text x="706" y="400">poll</text>
+<text x="790" y="400">publish</text>
+</g>
+<text x="440" y="600" fill="#a9b2d6" font-size="12">AWS-managed (outside VPC) · reached with IAM roles (IRSA), no keys</text>
+</g>
+</svg>
+<figcaption><span class="k" style="background:var(--y);margin-left:0"></span>request path<span class="k" style="background:var(--ink)"></span>service and data calls<span class="k" style="background:var(--c)"></span>async order event</figcaption>
+</figure>
+
+<h2>Request path</h2>
+<div class="flow"><span>Browser</span><i>→</i><span>Cloudflare DNS</span><i>→</i><span>ALB (HTTPS)</span><i>→</i><span>Ingress rule</span><i>→</i><span>ClusterIP Service</span><i>→</i><span>Pod</span></div>
+
+<h2>Checkout, step by step</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>#</th><th>Step</th><th>What happens</th><th>Data</th><th>Log line</th></tr></thead>
+<tbody>
+<tr><td class="n">1</td><td>Add item</td><td>Cart saves to RDS, clears the Redis key</td><td>RDS</td><td><code>database_write</code></td></tr>
+<tr><td class="n">2</td><td>Load cart</td><td>Redis hit; on miss or expiry read RDS and refill (30 s TTL)</td><td>Redis → RDS</td><td><code>cache_hit</code> / <code>cache_miss</code></td></tr>
+<tr><td class="n">3</td><td>Create order</td><td>Cart calls Order at <code>checkout-lab-order.checkout-lab.svc</code></td><td>RDS: pending</td><td><code>order_created</code></td></tr>
+<tr><td class="n">4</td><td>Pay (FakePay)</td><td>Order marks paid and writes an outbox event in one transaction</td><td>RDS: paid</td><td><code>payment_verified</code></td></tr>
+<tr><td class="n">5</td><td>Queue</td><td>Order relay sends <code>order.paid</code> to SQS</td><td>SQS</td><td><code>order_event_queued</code></td></tr>
+<tr><td class="n">6</td><td>Notify</td><td>Worker reads SQS, publishes to SNS, email arrives</td><td>SNS</td><td><code>notification_sent</code></td></tr>
+<tr><td class="n">7</td><td>Document</td><td>Upload to private S3, object key saved in RDS, download by order ID</td><td>S3 + RDS</td><td><code>document_uploaded</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="grid">
+<section>
+<h2>Kubernetes pieces</h2>
+<table class="stack">
+<thead><tr><th>Object</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td>Cluster</td><td>EKS control plane that schedules everything</td></tr>
+<tr><td>Node</td><td>EC2 machine where pods run</td></tr>
+<tr><td>Pod</td><td>One running container of a service</td></tr>
+<tr><td>Deployment</td><td>Keeps 2 Cart and 2 Order pods alive, replaces deleted ones</td></tr>
+<tr><td>Service</td><td>Stable internal name and IP in front of the pods</td></tr>
+<tr><td>Ingress</td><td>Creates the ALB and maps paths to Services</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Where things live</h2>
+<table class="stack">
+<thead><tr><th>Folder</th><th>Contains</th></tr></thead>
+<tbody>
+<tr><td><code>app/</code></td><td>Website, Cart, Order, Worker code and Dockerfile</td></tr>
+<tr><td><code>infra/terraform/</code></td><td>VPC, EKS, RDS, Redis, S3, SQS, SNS, IAM</td></tr>
+<tr><td><code>helm/checkout-lab/</code></td><td>Deployments, Services, Ingress</td></tr>
+<tr><td><code>scripts/</code></td><td>Deploy and live end-to-end test</td></tr>
+<tr><td><code>.github/workflows/</code></td><td>CI/CD pipeline</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+
+<h2>Deploy pipeline</h2>
+<div class="flow cd"><span>git push main</span><i>→</i><span>Tests + lint</span><i>→</i><span>Docker build</span><i>→</i><span>ECR</span><i>→</i><span>helm upgrade</span><i>→</i><span>EKS rolling update</span><i>→</i><span>Live smoke test</span></div>
+<p>GitHub signs in to AWS with OIDC, so no keys are stored. A failed upgrade rolls back automatically.</p>
+
+<h2>If something breaks</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Symptom</th><th>Look here</th></tr></thead>
+<tbody>
+<tr><td>Site does not load</td><td>DNS CNAME, <code>kubectl get ingress</code>, ALB target health</td></tr>
+<tr><td>502 / 503</td><td><code>kubectl get pods</code>, <code>kubectl describe pod</code>, readiness probes</td></tr>
+<tr><td>Cart errors</td><td><code>kubectl logs -l app.kubernetes.io/component=cart</code>, Redis and RDS security group</td></tr>
+<tr><td>No email</td><td>Order logs <code>order_event_queued</code>, worker logs, SNS subscription confirmed</td></tr>
+<tr><td>Upload fails</td><td>Order logs, IAM role of the order service account, S3 bucket</td></tr>
+<tr><td>Deploy fails</td><td>GitHub Actions run log, <code>helm history checkout-lab</code></td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</body>
+</html>
