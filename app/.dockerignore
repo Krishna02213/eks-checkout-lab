@@ -1,7 +1,14 @@
+# Files Docker must NOT copy into the image:
+# installed packages (the image runs its own "npm ci").
 node_modules
+# local secrets and environment files...
 .env
 .env.*
+# ...except the harmless example template.
 !.env.example
+# log files.
 *.log
+# tests are not needed at runtime.
 tests
+# local Docker Compose files.
 compose*.yaml

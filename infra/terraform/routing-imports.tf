@@ -1,3 +1,4 @@
+# Import blocks for the existing route tables and their subnet associations (adopt, do not create).
 import {
   to = aws_route_table.private_b
   id = "rtb-06048987ef301b921"

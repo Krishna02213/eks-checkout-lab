@@ -1,4 +1,5 @@
 
+# Security group = firewall. This one is for the EKS control plane (the managed Kubernetes API).
 resource "aws_security_group" "control_plane" {
   name        = "eksctl-checkout-lab-cluster-ControlPlaneSecurityGroup-j3DXHtQH6w12"
   description = "Communication between the control plane and worker nodegroups"
@@ -12,6 +13,7 @@ resource "aws_security_group" "control_plane" {
   }
 }
 
+# Firewall shared by all worker nodes. The actual rules are in security-rules.tf.
 resource "aws_security_group" "shared_nodes" {
   name        = "eksctl-checkout-lab-cluster-ClusterSharedNodeSecurityGroup-qv0geIJEAImI"
   description = "Communication between all nodes in the cluster"

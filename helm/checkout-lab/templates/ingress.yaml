@@ -1,22 +1,36 @@
+{{- /* Ingress = public entry point. The AWS Load Balancer Controller sees it and creates an internet-facing ALB. */}}
+{{- /* Only created when ingress.enabled is true (it is in the AWS values). */}}
 {{- if .Values.ingress.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ .Release.Name }}
+  {{- /* Annotations configure the ALB. */}}
   annotations:
+    {{- /* Public (internet-facing) load balancer. */}}
     alb.ingress.kubernetes.io/scheme: internet-facing
+    {{- /* Send traffic straight to pod IPs, not to nodes. */}}
     alb.ingress.kubernetes.io/target-type: ip
+    {{- /* Listen on HTTP 80 and HTTPS 443... */}}
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    {{- /* ...and redirect all HTTP to HTTPS. */}}
     alb.ingress.kubernetes.io/ssl-redirect: "443"
+    {{- /* ACM certificate for HTTPS (required). */}}
     alb.ingress.kubernetes.io/certificate-arn: {{ required "Set ingress.certificateArn" .Values.ingress.certificateArn | quote }}
+    {{- /* Allow only modern TLS 1.2/1.3. */}}
     alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    {{- /* Wait 15s before cutting off a removed pod (works with the 20s preStop sleep). */}}
     alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
 spec:
+  {{- /* Handled by the AWS Load Balancer Controller. */}}
   ingressClassName: alb
   rules:
+    {{- /* Only answer requests for our domain. */}}
     - host: {{ required "Set ingress.hostname" .Values.ingress.hostname | quote }}
       http:
+        {{- /* URL routing: the longest matching prefix wins. */}}
         paths:
+          {{- /* /api/cart/... -> Cart Service */}}
           - path: /api/cart
             pathType: Prefix
             backend:
@@ -24,6 +38,7 @@ spec:
                 name: {{ .Release.Name }}-cart
                 port:
                   number: 80
+          {{- /* /order/... -> Order Service */}}
           - path: /order
             pathType: Prefix
             backend:
@@ -31,6 +46,7 @@ spec:
                 name: {{ .Release.Name }}-order
                 port:
                   number: 80
+          {{- /* everything else -> website */}}
           - path: /
             pathType: Prefix
             backend:

@@ -1,46 +1,72 @@
+# Name shown in the GitHub "Actions" tab.
 name: CI/CD
 
 # Pull requests: test and lint only.
 # Push to main: test, build a commit-SHA image, push to ECR, Helm upgrade on EKS
 # (automatic rollback on failure), then run the live end-to-end smoke test.
+
+# "on" = which events start this workflow.
 on:
+  # Any pull request runs the test job (the deploy job skips itself for PRs).
   pull_request:
+  # A push to main runs tests AND deploys...
   push:
     branches: [main]
+    # ...unless only Markdown/docs changed (no point redeploying for docs).
     paths-ignore: ['**.md', 'docs/**']
+  # Adds a "Run workflow" button so you can start it by hand.
   workflow_dispatch:
 
+# Default permission for the GitHub token: read the repo only (least privilege).
 permissions:
   contents: read
 
+# Variables available to every job and step below.
 env:
+  # AWS region where everything lives (Mumbai).
   AWS_REGION: ap-south-1
+  # IAM role GitHub assumes via OIDC (created in infra/terraform/github-actions.tf).
   AWS_ROLE_ARN: arn:aws:iam::946935221576:role/checkout-lab-github-deploy
+  # ECR repository that stores the Docker image.
   ECR_REPOSITORY: checkout-lab
+  # EKS cluster name.
   CLUSTER_NAME: checkout-lab
+  # Kubernetes namespace the app runs in.
   NAMESPACE: checkout-lab
+  # Helm release name (Helm's name for this installed app).
   RELEASE: checkout-lab
+  # Public website hostname, used by the smoke test.
   HOSTNAME_PUBLIC: krishnasenportfolio.win
 
 jobs:
+  # ---------------- JOB 1: tests and linting (runs on every trigger) ----------------
   test:
     name: Test and lint
+    # Fresh Ubuntu virtual machine provided by GitHub.
     runs-on: ubuntu-latest
+    # "services" = side containers started next to the job, so tests use a REAL database and cache.
     services:
+      # Throwaway PostgreSQL 17 database for the tests.
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: checkout_lab
           POSTGRES_DB: checkout_lab
+          # Fake password that only exists inside this CI run.
           POSTGRES_PASSWORD: ci-only-password
+        # Expose Postgres on the runner's localhost:5432.
         ports: ['5432:5432']
+        # Wait until Postgres answers before the steps start.
         options: >-
           --health-cmd "pg_isready -U checkout_lab" --health-interval 5s --health-timeout 5s --health-retries 20
+      # Throwaway Redis 7 cache for the tests.
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
+        # Wait until Redis answers PING.
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    # Environment variables the app reads to find the test database and cache.
     env:
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
@@ -48,23 +74,32 @@ jobs:
       POSTGRES_DB: checkout_lab
       POSTGRES_PASSWORD: ci-only-password
       REDIS_URL: redis://127.0.0.1:6379
+      # Cart cache lifetime in seconds.
       CART_CACHE_TTL_SECONDS: '30'
+    # Run "run:" commands inside app/ unless a step says otherwise.
     defaults:
       run:
         working-directory: app
     steps:
+      # Download the repository code onto the runner.
       - uses: actions/checkout@v4
+      # Install Node.js 22 and cache npm downloads between runs.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
+      # Install exact dependency versions from package-lock.json.
       - run: npm ci
+      # Run app/tests/local-flow.test.js against the Postgres and Redis containers above.
       - name: Unit and integration tests (real PostgreSQL and Redis)
         run: npm test
+      # Install the Helm CLI.
       - uses: azure/setup-helm@v4
         with:
           version: v4.3.2
+      # Check the Helm chart for mistakes. The --set values are dummy placeholders
+      # because the chart refuses to render without them (see "required" in templates).
       - name: Helm lint
         working-directory: .
         run: >-
@@ -72,40 +107,55 @@ jobs:
           --set database.host=db.example --set redis.url=rediss://cache.example:6379
           --set ingress.enabled=true --set ingress.hostname=example.com
           --set ingress.certificateArn=arn:aws:acm:ap-south-1:000000000000:certificate/example
+      # Install the Terraform CLI.
       - uses: hashicorp/setup-terraform@v3
+      # Check Terraform formatting and syntax. Nothing is applied to AWS here.
       - name: Terraform format and validate
         working-directory: infra/terraform
         run: |
+          # Fail if any .tf file is not formatted the standard way.
           terraform fmt -check -recursive
+          # Download providers only; -backend=false means no state is touched.
           terraform init -backend=false -input=false
+          # Check the configuration is valid.
           terraform validate
 
+  # ---------------- JOB 2: build and deploy (main branch only) ----------------
   deploy:
     name: Build, push and deploy to EKS
+    # Run only after the "test" job passes.
     needs: test
+    # Never deploy from a pull request; only from main.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # GitHub OIDC token -> short-lived AWS role credentials
+    # Only one deploy at a time; a new one waits instead of cancelling a running one.
     concurrency:
       group: deploy-eks
       cancel-in-progress: false
     steps:
+      # Download the code.
       - uses: actions/checkout@v4
+      # Node.js is needed later for scripts/verify-eks.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Swap the GitHub OIDC token for temporary AWS credentials (no stored AWS keys).
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+      # Log Docker in to ECR; outputs the registry address for later steps.
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
+      # Decide the image tag: "sha-" + first 12 characters of the commit ID.
       - id: tag
         name: Choose image tag
         run: |
           TAG="sha-${GITHUB_SHA::12}"
+          # Save tag and full image name as step outputs (steps.tag.outputs.*).
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "image=${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
           # ECR tags are immutable: a re-run of the same commit reuses the existing image.
@@ -114,34 +164,48 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
+      # Set up Docker Buildx (advanced builder). Skipped if the image already exists.
       - uses: docker/setup-buildx-action@v3
         if: steps.tag.outputs.exists == 'false'
+      # Build app/Dockerfile and push the image to ECR.
       - name: Build and push image
         if: steps.tag.outputs.exists == 'false'
         uses: docker/build-push-action@v6
         with:
+          # Build from the app/ folder.
           context: app
+          # EKS nodes are x86 (amd64), so build for that CPU type.
           platforms: linux/amd64
           push: true
           tags: ${{ steps.tag.outputs.image }}
+          # Reuse Docker layers from earlier runs to build faster.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Install Helm on the deploy runner.
       - uses: azure/setup-helm@v4
         with:
           version: v4.3.2
+      # Write kubeconfig so kubectl/helm can talk to the EKS cluster.
       - name: Connect to EKS
         run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --alias "$CLUSTER_NAME"
+      # Roll the pods to the new image.
+      # --reuse-values keeps every setting from the last deploy and changes only image.tag.
+      # --rollback-on-failure returns to the previous release if pods do not become healthy.
+      # --wait waits (up to 10 minutes) until all pods are Ready.
       - name: Helm upgrade (rolls back automatically on failure)
         run: |
           helm upgrade "$RELEASE" helm/checkout-lab \
             --namespace "$NAMESPACE" --kube-context "$CLUSTER_NAME" \
             --reuse-values --set image.tag=${{ steps.tag.outputs.tag }} \
             --rollback-on-failure --wait --timeout 10m
+          # Print the resulting deployments and pods in the log.
           kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
+      # Test the real public website end to end (cart -> order -> S3 -> payment -> SQS -> SNS).
       - name: Live end-to-end smoke test
         env:
           CHECKOUT_HOSTNAME: ${{ env.HOSTNAME_PUBLIC }}
         run: node scripts/verify-eks.js
+      # Always (even on failure) write a short summary on the workflow run page.
       - name: Deployment summary
         if: always()
         run: |
@@ -149,5 +213,6 @@ jobs:
             echo "### Deployment"
             echo "- Image: \`${{ steps.tag.outputs.image }}\`"
             echo "- Site: https://$HOSTNAME_PUBLIC"
+            # Include the smoke-test result file if the test produced one.
             if [ -f eks-smoke-result.log ]; then echo '```json'; cat eks-smoke-result.log; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"

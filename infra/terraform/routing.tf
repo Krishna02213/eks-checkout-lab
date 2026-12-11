@@ -1,3 +1,4 @@
+# Route tables decide where traffic from a subnet goes. Private ones have no internet route (local VPC traffic only).
 resource "aws_route_table" "private_b" {
   vpc_id = aws_vpc.main.id
   tags = {
@@ -9,6 +10,7 @@ resource "aws_route_table" "private_b" {
   }
 }
 
+# Attach a route table to a subnet.
 resource "aws_route_table_association" "private_b" {
   subnet_id      = aws_subnet.private_b.id
   route_table_id = aws_route_table.private_b.id
@@ -46,6 +48,7 @@ resource "aws_route_table_association" "private_c" {
   route_table_id = aws_route_table.private_c.id
 }
 
+# One shared public route table; its internet route is in gateway.tf.
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
   tags = {
@@ -57,6 +60,7 @@ resource "aws_route_table" "public" {
   }
 }
 
+# Attach the public route table to all 3 public subnets.
 resource "aws_route_table_association" "public_a" {
   subnet_id      = aws_subnet.public_a.id
   route_table_id = aws_route_table.public.id

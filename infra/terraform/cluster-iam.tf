@@ -1,8 +1,10 @@
 
+# IAM role for the EKS service itself.
 resource "aws_iam_role" "cluster" {
   name                 = "eksctl-checkout-lab-cluster-ServiceRole-D3mRKrccZCIy"
   path                 = "/"
   max_session_duration = 3600
+  # Trust policy: only the EKS service (eks.amazonaws.com) may use this role.
   assume_role_policy = jsonencode({
     "Version" : "2012-10-17",
     "Statement" : [
@@ -18,6 +20,7 @@ resource "aws_iam_role" "cluster" {
       }
     ]
   })
+  # Labels. The eksctl tags record that eksctl originally created this; kept as-is so Terraform sees no change.
   tags = {
     "alpha.eksctl.io/cluster-oidc-enabled" : "false",
     "alpha.eksctl.io/cluster-name" : "checkout-lab",
@@ -27,6 +30,7 @@ resource "aws_iam_role" "cluster" {
   }
 }
 
+# Attach the two AWS-managed policies EKS needs (for_each creates one attachment per entry).
 resource "aws_iam_role_policy_attachment" "cluster" {
   for_each = {
     "AmazonEKSClusterPolicy" : "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",

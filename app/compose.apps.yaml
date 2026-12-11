@@ -1,33 +1,50 @@
+# Runs the app services as containers on top of compose.yaml (Postgres + Redis).
+# Build the image first:  docker build -t checkout-lab:local .
+# Then:  docker compose -f compose.yaml -f compose.apps.yaml up
+# Website is then at http://127.0.0.1:8080
+
+# Reusable block of database settings ("&database-env" names it; "<<: *database-env" pastes it).
 x-database-env: &database-env
+  # Listen on all network interfaces inside the container.
   HOST: 0.0.0.0
+  # "postgres" is the compose service name; Docker DNS resolves it.
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "5432"
   POSTGRES_DB: checkout_lab
   POSTGRES_USER: checkout_lab
+  # Taken from app/.env; compose stops with this message if it is missing.
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
 services:
+  # Order service (port 3002): stores orders in Postgres.
   order:
+    # Same locally built image for every service; only the command differs.
     image: checkout-lab:local
     command: ["npm", "run", "start:order"]
     environment:
       <<: *database-env
+    # Start only after Postgres is healthy.
     depends_on:
       postgres:
         condition: service_healthy
+    # Healthy once GET /order/health returns 2xx (uses Node's built-in fetch).
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/order/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 15
 
+  # Cart service (port 3001): stores carts in Postgres, caches in Redis, calls Order.
   cart:
     image: checkout-lab:local
     command: ["npm", "run", "start:cart"]
     environment:
       <<: *database-env
+      # "redis" is the compose service name.
       REDIS_URL: redis://redis:6379
+      # Where Cart sends checkout requests.
       ORDER_SERVICE_URL: http://order:3002
+    # Wait for Postgres, Redis and Order to be healthy first.
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,19 +52,24 @@ services:
         condition: service_healthy
       order:
         condition: service_healthy
+    # Healthy once GET /health returns 2xx.
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 15
 
+  # Website (port 3000): serves the shop page and forwards API calls to Cart/Order.
   website:
     image: checkout-lab:local
+    # No command: uses the image default, "npm start" (website/server.js).
     environment:
       HOST: 0.0.0.0
+      # Service names the website forwards API requests to.
       CART_API_HOST: cart
       ORDER_API_HOST: order
     ports:
+      # Open http://127.0.0.1:8080 on this computer -> port 3000 in the container.
       - "127.0.0.1:8080:3000"
     depends_on:
       cart:

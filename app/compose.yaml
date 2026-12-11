@@ -1,16 +1,25 @@
+# Local dependencies only: PostgreSQL and Redis for development and tests.
+# Start with: docker compose up -d   (run inside app/)
+# Project name; prefixes container, network and volume names.
 name: checkout-lab
 
 services:
+  # PostgreSQL database (stands in for AWS RDS locally).
   postgres:
     image: postgres:17-alpine
     environment:
+      # Database and user created on first start.
       POSTGRES_DB: checkout_lab
       POSTGRES_USER: checkout_lab
+      # Password comes from app/.env; compose stops with this message if it is missing.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
+      # Reachable only from this computer (127.0.0.1), on port 5432.
       - "127.0.0.1:5432:5432"
     volumes:
+      # Keep the data in a named volume so it survives container restarts.
       - postgres_data:/var/lib/postgresql/data
+    # Docker marks the container "healthy" once Postgres accepts connections.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U checkout_lab -d checkout_lab"]
       interval: 5s
@@ -18,15 +27,19 @@ services:
       retries: 15
       start_period: 10s
 
+  # Redis cache (stands in for AWS ElastiCache locally).
   redis:
     image: redis:7-alpine
     ports:
+      # Reachable only from this computer, on port 6379.
       - "127.0.0.1:6379:6379"
+    # Healthy once Redis replies to PING.
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+# Named volume that stores the Postgres data files.
 volumes:
   postgres_data:

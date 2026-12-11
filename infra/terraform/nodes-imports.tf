@@ -1,3 +1,4 @@
+# Import blocks for the node role's policy attachments (adopt existing AWS resources into state, do not create).
 import {
   to = aws_iam_role.nodes
   id = "eksctl-checkout-lab-nodegroup-app--NodeInstanceRole-8BHkANidiEPw"

@@ -14,13 +14,16 @@ data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
 }
 
+# Trust policy: who may assume the deploy role.
 data "aws_iam_policy_document" "github_trust" {
   statement {
+    # Log in with a web identity (OIDC) token from GitHub.
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
       identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
+    # Token must be meant for AWS STS.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:aud"
@@ -35,12 +38,14 @@ data "aws_iam_policy_document" "github_trust" {
   }
 }
 
+# The role the CI workflow assumes (AWS_ROLE_ARN in ci-cd.yml); sessions last max 1 hour.
 resource "aws_iam_role" "github_deploy" {
   name                 = "checkout-lab-github-deploy"
   assume_role_policy   = data.aws_iam_policy_document.github_trust.json
   max_session_duration = 3600
 }
 
+# What CI may do in AWS: log in to ECR, push to the checkout-lab repo only, and describe the cluster (for kubeconfig).
 resource "aws_iam_role_policy" "github_deploy" {
   name = "checkout-lab-github-deploy"
   role = aws_iam_role.github_deploy.id
@@ -70,6 +75,7 @@ resource "aws_eks_access_entry" "github_deploy" {
   type          = "STANDARD"
 }
 
+# Grant that role Kubernetes edit rights, limited to the checkout-lab namespace.
 resource "aws_eks_access_policy_association" "github_deploy" {
   cluster_name  = aws_eks_cluster.main.name
   principal_arn = aws_iam_role.github_deploy.arn
@@ -81,6 +87,7 @@ resource "aws_eks_access_policy_association" "github_deploy" {
   depends_on = [aws_eks_access_entry.github_deploy]
 }
 
+# Print the role ARN (copy into the workflow).
 output "github_deploy_role_arn" {
   value = aws_iam_role.github_deploy.arn
 }

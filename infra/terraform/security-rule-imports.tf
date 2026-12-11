@@ -1,3 +1,4 @@
+# Import blocks for the existing firewall rules (adopt, do not create).
 import {
   to = aws_vpc_security_group_ingress_rule.nodes_self
   id = "sgr-0f856dcd50f3b6476"

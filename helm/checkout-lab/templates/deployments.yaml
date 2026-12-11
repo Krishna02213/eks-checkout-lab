@@ -1,5 +1,10 @@
+{{- /* One Deployment per component. A Deployment keeps N identical pods running and replaces them safely on updates. */}}
+{{- /* Loop: repeat everything below once for each component name. */}}
 {{- range $component := list "order" "cart" "website" "worker" }}
+{{- /* $settings = that component's block in values.yaml (replicas, port). */}}
 {{- $settings := index $.Values $component }}
+{{- /* Health-check URLs. Default "/"; Order and Cart have dedicated ones. */}}
+{{- /* $health = readiness (ready for traffic, checks DB); $live = liveness (process alive). */}}
 {{- $health := "/" }}
 {{- $live := "/" }}
 {{- if eq $component "order" }}{{ $health = "/order/health" }}{{ $live = "/order/live" }}{{ end }}
@@ -8,29 +13,41 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  {{- /* e.g. checkout-lab-order */}}
   name: {{ $.Release.Name }}-{{ $component }}
 spec:
+  {{- /* Number of pods to run. */}}
   replicas: {{ $settings.replicas }}
+  {{- /* Keep only 2 old ReplicaSets for rollback history. */}}
   revisionHistoryLimit: 2
   strategy:
+    {{- /* Replace pods gradually during an update. */}}
     type: RollingUpdate
     rollingUpdate:
+      {{- /* Never take a running pod down before its replacement is ready (zero downtime). */}}
       maxUnavailable: 0
+      {{- /* Start at most 1 extra pod at a time. */}}
       maxSurge: 1
+  {{- /* Which pods belong to this Deployment (must match the labels below). */}}
   selector:
     matchLabels:
       app.kubernetes.io/instance: {{ $.Release.Name }}
       app.kubernetes.io/component: {{ $component }}
+  {{- /* Pod template: the blueprint for every pod. */}}
   template:
     metadata:
       labels:
         app.kubernetes.io/instance: {{ $.Release.Name }}
         app.kubernetes.io/component: {{ $component }}
       annotations:
+        {{- /* Hash of the ConfigMap. If config changes, the hash changes, so pods restart and pick it up. */}}
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
     spec:
+      {{- /* Service account from serviceaccounts.yaml (gives Order/Worker their IAM role). */}}
       serviceAccountName: {{ $.Release.Name }}-{{ $component }}
+      {{- /* Time allowed to shut down cleanly (covers the 20s preStop sleep below). */}}
       terminationGracePeriodSeconds: 45
+      {{- /* Pod-level security: never run as root; use the standard syscall filter. */}}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -39,16 +56,20 @@ spec:
           type: RuntimeDefault
       containers:
         - name: {{ $component }}
+          {{- /* e.g. <ECR repo>:sha-abc123 */}}
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- /* Same image for all; choose which server file to run. */}}
           command: ["node"]
           args: [{{ if eq $component "website" }}"website/server.js"{{ else }}"services/{{ $component }}/server.js"{{ end }}]
           ports:
             - name: http
               containerPort: {{ $settings.port }}
+          {{- /* Load every key of the ConfigMap as an environment variable. */}}
           envFrom:
             - configMapRef:
                 name: {{ $.Release.Name }}-config
+          {{- /* All components except the website use the database, so give them the password from the Secret. */}}
           {{- if ne $component "website" }}
           env:
             - name: POSTGRES_PASSWORD
@@ -63,25 +84,30 @@ spec:
             preStop:
               exec:
                 command: ["sleep", "20"]
+          {{- /* CPU/memory requests and limits copied from values.yaml, indented 12 spaces. */}}
           resources:
             {{- toYaml $.Values.resources | nindent 12 }}
+          {{- /* Container hardening: no privilege escalation, read-only filesystem, no Linux capabilities. */}}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          {{- /* Startup probe: give the app up to 30 x 5s = 150s to start before other probes begin. */}}
           startupProbe:
             httpGet:
               path: {{ $live }}
               port: http
             failureThreshold: 30
             periodSeconds: 5
+          {{- /* Readiness probe: if it fails, the pod is removed from the Service/ALB (no traffic) but not restarted. */}}
           readinessProbe:
             httpGet:
               path: {{ $health }}
               port: http
             periodSeconds: 5
             timeoutSeconds: 3
+          {{- /* Liveness probe: if it fails 5 times in a row, Kubernetes restarts the container. */}}
           livenessProbe:
             httpGet:
               path: {{ $live }}

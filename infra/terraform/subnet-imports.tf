@@ -1,4 +1,4 @@
-
+# Import blocks for the existing 6 subnets (adopt, do not create).
 import {
   to = aws_subnet.public_b
   id = "subnet-03082803e5fb55f5f"

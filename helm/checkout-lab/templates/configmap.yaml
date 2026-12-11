@@ -1,24 +1,35 @@
+{{- /* ConfigMap = shared, non-secret settings. Every pod loads these as environment variables (envFrom in deployments.yaml). */ -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  {{- /* Named after the Helm release, e.g. "checkout-lab-config". */}}
   name: {{ .Release.Name }}-config
 data:
+  {{- /* Listen on all network interfaces inside the pod. */}}
   HOST: "0.0.0.0"
+  {{- /* RDS endpoint. "required" stops the deploy with this message if it is empty; "quote" wraps it in quotes. */}}
   POSTGRES_HOST: {{ required "Set database.host to the RDS endpoint" .Values.database.host | quote }}
   POSTGRES_PORT: {{ .Values.database.port | quote }}
   POSTGRES_DB: {{ .Values.database.name | quote }}
   POSTGRES_USER: {{ .Values.database.user | quote }}
+  {{- /* Turn on TLS to RDS. The password is NOT here: it comes from a Secret. */}}
   POSTGRES_SSL: {{ .Values.database.ssl | quote }}
+  {{- /* ElastiCache Redis URL (required). */}}
   REDIS_URL: {{ required "Set redis.url to the cache endpoint" .Values.redis.url | quote }}
+  {{- /* How long Cart keeps a cart in Redis. */}}
   CART_CACHE_TTL_SECONDS: {{ .Values.cart.cacheTtlSeconds | quote }}
+  {{- /* Cart calls Order through Kubernetes internal DNS: <service>.<namespace>.svc.cluster.local. */}}
   ORDER_SERVICE_URL: "http://{{ .Release.Name }}-order.{{ .Release.Namespace }}.svc.cluster.local:80"
+  {{- /* Where the website forwards cart and order API calls (Service names and port). */}}
   CART_API_HOST: "{{ .Release.Name }}-cart"
   CART_API_PORT: "80"
   ORDER_API_HOST: "{{ .Release.Name }}-order"
   ORDER_API_PORT: "80"
+  {{- /* AWS SDK settings: region, regional STS for IRSA, and no EC2 instance metadata (pods must use their own IAM role, not the node's). */}}
   AWS_REGION: {{ .Values.aws.region | quote }}
   AWS_STS_REGIONAL_ENDPOINTS: "regional"
   AWS_EC2_METADATA_DISABLED: "true"
+  {{- /* S3 bucket, SQS queue and SNS topic used by Order and Worker. */}}
   DOCUMENTS_BUCKET: {{ .Values.aws.documentsBucket | quote }}
   ORDER_QUEUE_URL: {{ .Values.aws.queueUrl | quote }}
   ORDER_TOPIC_ARN: {{ .Values.aws.topicArn | quote }}

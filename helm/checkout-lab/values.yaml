@@ -1,31 +1,49 @@
+# Default settings for the chart. Templates read these as .Values.<name>.
+# For AWS, scripts/configure-eks.js generates values-aws.json, which overrides
+# the empty values below with real endpoints and ARNs from Terraform.
+
+# Docker image used by every component.
 image:
+  # ECR registry address and repository name.
   repository: 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab
+  # Image version. CI replaces this with sha-<commit> on every deploy.
   tag: v4
+  # Pull the image only if the node does not already have it.
   pullPolicy: IfNotPresent
 
+# Cart service: 2 pods, listens on 3001, caches carts in Redis for 30 seconds.
 cart:
   replicas: 2
   port: 3001
   cacheTtlSeconds: 30
 
+# Order service: 2 pods, listens on 3002.
 order:
   replicas: 2
   port: 3002
 
+# Website: 1 pod, listens on 3000.
 website:
   replicas: 1
   port: 3000
 
+# SQS worker: 1 pod; port 3003 serves only its health check.
 worker:
   replicas: 1
   port: 3003
 
+# AWS resources the app uses (filled in from Terraform outputs).
 aws:
   region: ap-south-1
+  # S3 bucket for order documents.
   documentsBucket: ""
+  # SQS queue that receives order.paid events.
   queueUrl: ""
+  # SNS topic that sends the "Order paid" email.
   topicArn: ""
 
+# Kubernetes service accounts. A roleArn links the pod to an AWS IAM role (IRSA),
+# so only Order and Worker get AWS permissions.
 serviceAccounts:
   cart: {}
   website: {}
@@ -34,27 +52,40 @@ serviceAccounts:
   worker:
     roleArn: ""
 
+# PostgreSQL (RDS) connection settings.
 database:
+  # RDS endpoint; must be set (the configmap template refuses an empty value).
   host: ""
   port: 5432
   name: checkout_lab
   user: checkout_lab
+  # Name of the Kubernetes Secret holding the password (created by configure-eks.js).
   existingSecret: checkout-lab-db
+  # Key inside that Secret.
   passwordKey: password
+  # Use TLS to RDS.
   ssl: true
 
+# CPU and memory for each container.
 resources:
+  # Guaranteed minimum: 0.1 CPU core, 128 MiB memory.
   requests:
     cpu: 100m
     memory: 128Mi
+  # Hard maximum: 0.5 CPU core, 256 MiB memory (pod is killed if it exceeds memory).
   limits:
     cpu: 500m
     memory: 256Mi
 
+# Redis (ElastiCache) URL; "rediss://" means TLS. Must be set.
 redis:
   url: ""
 
+# Public entry point through an AWS Application Load Balancer (ALB).
 ingress:
+  # Off by default; the AWS values turn it on.
   enabled: false
+  # Public domain name.
   hostname: ""
+  # ACM certificate used for HTTPS.
   certificateArn: ""

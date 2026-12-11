@@ -1,6 +1,12 @@
+# Helm chart metadata: describes this package of Kubernetes templates.
+# Chart format version (v2 = Helm 3+).
 apiVersion: v2
+# Chart name.
 name: checkout-lab
 description: Cart and Order Services for the EKS lab
+# "application" = deploys workloads (as opposed to a "library" chart of helpers).
 type: application
+# Version of the chart itself (bump when templates change).
 version: 0.1.0
+# Informational app version; the image actually deployed is set by image.tag in values.
 appVersion: "v1"

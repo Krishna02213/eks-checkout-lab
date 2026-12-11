@@ -1,17 +1,24 @@
+{{- /* Service = stable internal name and IP in front of a set of pods (load-balances across replicas). */}}
+{{- /* Worker gets none: it only reads from SQS and receives no HTTP traffic. */}}
 {{- range $component := list "cart" "order" "website" }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
+  {{- /* e.g. checkout-lab-cart: other pods reach it by this DNS name. */}}
   name: {{ $.Release.Name }}-{{ $component }}
   annotations:
+    {{- /* URL the ALB uses to check each pod is healthy. */}}
     alb.ingress.kubernetes.io/healthcheck-path: {{ if eq $component "cart" }}"/health"{{ else if eq $component "order" }}"/order/health"{{ else }}"/"{{ end }}
 spec:
+  {{- /* Internal-only IP; the public route is the Ingress/ALB. */}}
   type: ClusterIP
+  {{- /* Send traffic to pods carrying these labels (set in deployments.yaml). */}}
   selector:
     app.kubernetes.io/instance: {{ $.Release.Name }}
     app.kubernetes.io/component: {{ $component }}
   ports:
+    {{- /* Service listens on 80 and forwards to the container port named "http". */}}
     - name: http
       port: 80
       targetPort: http
