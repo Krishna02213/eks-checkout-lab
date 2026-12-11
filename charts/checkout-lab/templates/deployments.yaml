@@ -30,7 +30,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
     spec:
       serviceAccountName: {{ $.Release.Name }}-{{ $component }}
-      terminationGracePeriodSeconds: 30
+      terminationGracePeriodSeconds: 45
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -57,6 +57,12 @@ spec:
                   name: {{ $.Values.database.existingSecret }}
                   key: {{ $.Values.database.passwordKey }}
           {{- end }}
+          # Keep serving while the ALB deregisters this pod (deregistration delay is 15s),
+          # so deleting or replacing a pod drops no requests.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "20"]
           resources:
             {{- toYaml $.Values.resources | nindent 12 }}
           securityContext:
