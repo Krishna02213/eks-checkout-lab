@@ -202,6 +202,52 @@ kubectl --context checkout-lab -n checkout-lab \
 receipt. The worker rejects `order.paid` events for orders that are not paid.
 Real `order.paid` events come from the fake payment endpoint above.
 
+## Demo logs
+
+Captured from the live EKS pods on 12 December 2026 (CI deploy + `scripts/verify-eks.js`).
+Commands: [docs/demo.md](docs/demo.md). One order ID is traced end to end:
+`9c3dcf73-41e3-42c8-9237-4027d62be7fa`.
+
+**1. Cart → Redis → RDS** (`k logs -l app.kubernetes.io/component=cart`)
+
+```text
+{"event":"cache_miss","cartId":"eks-smoke-b1bdde07-…"}       first read: Redis empty
+{"event":"database_read","cartId":"eks-smoke-b1bdde07-…"}    loaded from RDS, Redis refilled
+{"event":"cache_hit","cartId":"eks-smoke-b1bdde07-…"}        next read: served from Redis
+{"event":"cache_miss","cartId":"eks-smoke-b1bdde07-…"}       after 30 s TTL expiry
+{"event":"database_read","cartId":"eks-smoke-b1bdde07-…"}    cart recovered from RDS
+```
+
+**2. Checkout → payment → RDS → SQS → SNS** (cart, order and worker logs)
+
+```text
+cart   {"event":"checkout_created","orderId":"9c3dcf73-41e3-42c8-9237-4027d62be7fa"}
+order  {"event":"order_created","orderId":"9c3dcf73-41e3-42c8-9237-4027d62be7fa"}              RDS: pending
+order  {"event":"payment_verified","orderId":"9c3dcf73-…","paymentId":"fakepay_807fbdd1421e4f"}  RDS: paid
+order  {"event":"order_event_queued","orderId":"9c3dcf73-…","queueMessageId":"67e27813-6454-4b62-8f0c-b43ab231c0fa"}
+worker {"event":"notification_sent","orderId":"9c3dcf73-…","eventType":"order.paid",
+        "queueMessageId":"67e27813-6454-4b62-8f0c-b43ab231c0fa","snsMessageId":"cca6da37-6d38-5b6f-b873-b9a13969e34b"}
+```
+
+**3. Order document → S3**
+
+```text
+{"event":"document_uploaded","orderId":"9c3dcf73-…","storage":"s3",
+ "objectKey":"orders/9c3dcf73-41e3-42c8-9237-4027d62be7fa/dc4961f3-…/lab-test.txt"}
+{"event":"document_downloaded","orderId":"9c3dcf73-…"}
+```
+
+**4. Pod replacement** (one Cart and one Order pod deleted under continuous requests)
+
+```text
+pod "checkout-lab-order-68fdcb4d76-f5rhx" deleted from checkout-lab namespace
+pod "checkout-lab-cart-5cb9d4c5b8-59bnk" deleted from checkout-lab namespace
+NAME                                  READY   STATUS    RESTARTS   AGE
+checkout-lab-cart-5cb9d4c5b8-94z4s    1/1     Running   0          60s     <- replacement
+checkout-lab-order-68fdcb4d76-bcrk8   1/1     Running   0          61s     <- replacement
+requests ok=378 failed=0
+```
+
 ## Local development and checks
 
 All application commands run from `app/`. Copy `app/.env.example` to ignored
