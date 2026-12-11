@@ -2,7 +2,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 require('dotenv').config({ path: path.join(root, '.env'), quiet: true });
-const children = ['services/order/server.js', 'services/cart/server.js', 'server.js'].map(file =>
+const children = ['services/order/server.js', 'services/cart/server.js', 'website/server.js'].map(file =>
   spawn(process.execPath, [file], { cwd: root, env: process.env, stdio: 'inherit' }));
 let stopping = false;
 function stop(code) {

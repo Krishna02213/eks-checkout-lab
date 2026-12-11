@@ -28,8 +28,8 @@ Save demonstration evidence and any documents you want to keep first.
 6. Once ownership transfer is verified, create and inspect a fresh destroy plan:
 
    ```sh
-   terraform -chdir=infrastructure/terraform plan -destroy -out=cleanup.tfplan
-   terraform -chdir=infrastructure/terraform show cleanup.tfplan
+   terraform -chdir=infra/terraform plan -destroy -out=cleanup.tfplan
+   terraform -chdir=infra/terraform show cleanup.tfplan
    ```
 
    Confirm that only this lab's resources are included. The lab S3 bucket has

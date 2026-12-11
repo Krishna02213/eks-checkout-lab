@@ -42,7 +42,7 @@ spec:
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           command: ["node"]
-          args: [{{ if eq $component "website" }}"server.js"{{ else }}"services/{{ $component }}/server.js"{{ end }}]
+          args: [{{ if eq $component "website" }}"website/server.js"{{ else }}"services/{{ $component }}/server.js"{{ end }}]
           ports:
             - name: http
               containerPort: {{ $settings.port }}

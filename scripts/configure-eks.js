@@ -2,7 +2,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const terraformDir = path.join(root, 'infrastructure/terraform');
+const terraformDir = path.join(root, 'infra/terraform');
 function tf(name) { return JSON.parse(execFileSync('terraform', [`-chdir=${terraformDir}`, 'output', '-json', name], { encoding: 'utf8' })); }
 const config = tf('lab_config');
 const roles = tf('workload_role_arns');
@@ -33,5 +33,5 @@ const values = {
   serviceAccounts: { order: { roleArn: roles.order }, worker: { roleArn: roles.worker } },
   ingress: { enabled: true, hostname: config.hostname, certificateArn: config.certificate_arn },
 };
-fs.writeFileSync(path.join(root, 'charts/checkout-lab/values-aws.json'), JSON.stringify(values, null, 2)+'\n');
+fs.writeFileSync(path.join(root, 'helm/checkout-lab/values-aws.json'), JSON.stringify(values, null, 2)+'\n');
 console.log('AWS Helm settings prepared. The database password was not written to a file.');

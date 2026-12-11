@@ -3,14 +3,14 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../../..');
 const region = 'ap-south-1';
 const stacks = ['eksctl-checkout-lab-nodegroup-app-workers-v2', 'eksctl-checkout-lab-cluster'];
 function aws(args) {
   return JSON.parse(execFileSync('aws', [...args, '--region', region, '--output', 'json'], { encoding: 'utf8' }));
 }
 assert.equal(aws(['sts', 'get-caller-identity']).Account, '946935221576');
-const state = JSON.parse(execFileSync('terraform', ['-chdir=' + path.join(root, 'infrastructure/terraform'), 'show', '-json'], { encoding: 'utf8' }));
+const state = JSON.parse(execFileSync('terraform', ['-chdir=' + path.join(root, 'infra/terraform'), 'show', '-json'], { encoding: 'utf8' }));
 const managed = state.values.root_module.resources.filter(resource => resource.mode === 'managed');
 const dir = path.join(root, '.migration');
 fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

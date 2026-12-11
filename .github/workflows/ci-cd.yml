@@ -49,12 +49,16 @@ jobs:
       POSTGRES_PASSWORD: ci-only-password
       REDIS_URL: redis://127.0.0.1:6379
       CART_CACHE_TTL_SECONDS: '30'
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: app/package-lock.json
       - run: npm ci
       - name: Unit and integration tests (real PostgreSQL and Redis)
         run: npm test
@@ -62,14 +66,15 @@ jobs:
         with:
           version: v4.3.2
       - name: Helm lint
+        working-directory: .
         run: >-
-          helm lint charts/checkout-lab
+          helm lint helm/checkout-lab
           --set database.host=db.example --set redis.url=rediss://cache.example:6379
           --set ingress.enabled=true --set ingress.hostname=example.com
           --set ingress.certificateArn=arn:aws:acm:ap-south-1:000000000000:certificate/example
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform format and validate
-        working-directory: infrastructure/terraform
+        working-directory: infra/terraform
         run: |
           terraform fmt -check -recursive
           terraform init -backend=false -input=false
@@ -115,7 +120,7 @@ jobs:
         if: steps.tag.outputs.exists == 'false'
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: app
           platforms: linux/amd64
           push: true
           tags: ${{ steps.tag.outputs.image }}
@@ -128,12 +133,11 @@ jobs:
         run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --alias "$CLUSTER_NAME"
       - name: Helm upgrade (rolls back automatically on failure)
         run: |
-          helm upgrade "$RELEASE" charts/checkout-lab \
+          helm upgrade "$RELEASE" helm/checkout-lab \
             --namespace "$NAMESPACE" --kube-context "$CLUSTER_NAME" \
             --reuse-values --set image.tag=${{ steps.tag.outputs.tag }} \
             --rollback-on-failure --wait --timeout 10m
           kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
-      - run: npm ci
       - name: Live end-to-end smoke test
         env:
           CHECKOUT_HOSTNAME: ${{ env.HOSTNAME_PUBLIC }}

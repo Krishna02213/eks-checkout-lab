@@ -10,7 +10,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 // CI passes CHECKOUT_HOSTNAME; locally the hostname comes from the generated Helm values.
 const hostname = process.env.CHECKOUT_HOSTNAME
-  || JSON.parse(fs.readFileSync(path.join(root, 'charts/checkout-lab/values-aws.json'), 'utf8')).ingress.hostname;
+  || JSON.parse(fs.readFileSync(path.join(root, 'helm/checkout-lab/values-aws.json'), 'utf8')).ingress.hostname;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {

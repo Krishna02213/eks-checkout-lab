@@ -145,7 +145,7 @@ test('frontend cart, checkout, order lookup and upload call the real local servi
     fetch: (url, options) => fetch(base + url, options),
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) } };
   const context = vm.createContext(globals);
-  vm.runInContext(fs.readFileSync(path.join(root, 'public/app.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'website/public/app.js'), 'utf8'), context);
   for (let count = 0; vm.runInContext('busy', context) && count < 100; count++) await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(vm.runInContext('cartLoaded', context), true);
   const click = (dataset, buttonId) => handlers.click({ target: { closest: () => ({ dataset, id: buttonId, type: 'submit', form: null }) } });
@@ -166,7 +166,7 @@ test('frontend cart, checkout, order lookup and upload call the real local servi
   assert.equal((await api(`/order/${order.id}/document?cartId=${id}`)).body, 'frontend document');
   // Loading the page again obtains cart and order data from the backend using the same ID.
   const reloaded = vm.createContext({ ...globals });
-  vm.runInContext(fs.readFileSync(path.join(root, 'public/app.js'), 'utf8'), reloaded);
+  vm.runInContext(fs.readFileSync(path.join(root, 'website/public/app.js'), 'utf8'), reloaded);
   for (let count = 0; vm.runInContext('busy', reloaded) && count < 100; count++) await new Promise(resolve => setTimeout(resolve, 20));
   assert.match(elements.get('#order-list').innerHTML, /Download order.txt/);
 });

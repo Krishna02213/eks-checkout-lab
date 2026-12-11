@@ -105,7 +105,7 @@ Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
 
 AWS access uses GitHub OIDC: the workflow assumes
 `checkout-lab-github-deploy` (defined in
-[github-actions.tf](infrastructure/terraform/github-actions.tf)) for at most one
+[github-actions.tf](infra/terraform/github-actions.tf)) for at most one
 hour. Its trust policy accepts only the `main` branch of this repository, using
 GitHub's immutable subject `repo:Krishna02213@204240557/eks-checkout-lab@1491633620:ref:refs/heads/main`.
 It can push only to the `checkout-lab` ECR repository and describe the cluster.
@@ -127,15 +127,14 @@ ECR tags are immutable. Normally CI builds and deploys. For a manual build pick 
 new tag and pass it as `IMAGE_TAG`; without it, `configure-eks.js` keeps the tag
 currently deployed (for example a CI `sha-…` tag) so a local run never rolls the
 cluster back.
-Update the image tag in `scripts/configure-eks.js` and
-`charts/checkout-lab/values.yaml` to the new tag before deployment.
+Set `IMAGE_TAG` to the new tag when deploying (below).
 
 ```sh
 aws ecr get-login-password --region ap-south-1 \
   | docker login --username AWS --password-stdin \
     946935221576.dkr.ecr.ap-south-1.amazonaws.com
 docker buildx build --platform linux/amd64 \
-  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v5 --push .
+  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v5 --push app
 IMAGE_TAG=v5 node scripts/deploy-eks.js
 ```
 
@@ -194,7 +193,7 @@ Notification infrastructure test (replace the UUID with an existing order):
 ```sh
 kubectl --context checkout-lab -n checkout-lab \
   exec deployment/checkout-lab-order -- \
-  node scripts/notification-smoke.js EXISTING_ORDER_UUID
+  node scripts/notification-smoke.js EXISTING_ORDER_UUID   # app/scripts inside the image
 kubectl --context checkout-lab -n checkout-lab \
   logs deployment/checkout-lab-worker --tail=30
 ```
@@ -205,10 +204,11 @@ Real `order.paid` events come from the fake payment endpoint above.
 
 ## Local development and checks
 
-Copy `.env.example` to ignored `.env` and choose a local database password.
-The original workspace already has `.env`; do not overwrite it unnecessarily.
+All application commands run from `app/`. Copy `app/.env.example` to ignored
+`app/.env` and choose a local database password.
 
 ```sh
+cd app
 npm ci
 docker compose up -d --wait
 npm run dev
@@ -219,10 +219,10 @@ Open http://localhost:3000. The local website proxies API calls to Cart on
 configured. `npm run start:worker` requires cloud queue/topic configuration.
 
 ```sh
-npm test
-terraform -chdir=infrastructure/terraform validate
-terraform -chdir=infrastructure/terraform plan
-helm lint charts/checkout-lab -f charts/checkout-lab/values-aws.json
+cd app && npm test && cd ..
+terraform -chdir=infra/terraform validate
+terraform -chdir=infra/terraform plan
+helm lint helm/checkout-lab -f helm/checkout-lab/values-aws.json
 kubectl --context checkout-lab -n checkout-lab get deployments,pods,services,ingress
 ```
 
@@ -238,15 +238,40 @@ Follow [docs/cleanup.md](docs/cleanup.md). Capture the instructor's evidence fir
 Local `docker compose down` does not stop AWS billing. A retained CloudFormation
 resource also continues to incur charges. No live AWS teardown has been run.
 
-## Files
+## Project structure
 
-- `public/`: basic shop and fake test-mode payment page with order trace.
-- `services/cart/`, `services/order/`, `services/worker/`: application services.
-- `services/shared/`: catalog and verified-TLS database helpers.
-- `infrastructure/terraform/`: AWS definitions and existing-resource imports.
-- `infrastructure/policies/`: workload IAM policies and migration checks.
-- `charts/checkout-lab/`: Deployments, service accounts, config, Services, Ingress.
-- `.github/workflows/`: CI/CD pipeline.
-- `scripts/`: configure/deploy, public integration test, notification test, and
-  read-only ownership-transfer preparation.
-- `docs/`: ownership-transfer and cleanup procedures.
+```text
+.
+├── app/                     Application code. Builds ONE Docker image (app/Dockerfile)
+│   ├── website/             Website: server.js (proxies /api/cart, /order) + public/ (HTML/JS/CSS)
+│   ├── services/
+│   │   ├── cart/            Cart Service   – Redis cache + RDS, calls Order on checkout
+│   │   ├── order/           Order Service  – orders in RDS, S3 documents, fake payment, SQS relay
+│   │   ├── worker/          Worker         – reads SQS, sends SNS email
+│   │   └── shared/          Product catalog and database (TLS) helper
+│   ├── certificates/        Public RDS CA bundle (not a secret)
+│   ├── scripts/             dev.js (run all locally), notification-smoke.js
+│   ├── tests/               Integration tests against real PostgreSQL + Redis
+│   └── compose*.yaml        Local PostgreSQL/Redis (and optional app containers)
+│
+├── infra/                   AWS infrastructure
+│   ├── terraform/           Terraform: VPC, subnets, EKS + nodes, RDS, Redis, S3, SQS, SNS,
+│   │   │                    ECR, ACM, IAM roles (IRSA) and the GitHub Actions deploy role
+│   │   └── policies/        IAM policy JSON used by the Terraform roles
+│   └── legacy/              History only: original eksctl config, AWS snapshots, and the
+│                            CloudFormation → Terraform migration scripts. Not used to deploy.
+│
+├── helm/checkout-lab/       Kubernetes: Deployments, ClusterIP Services, Ingress (ALB),
+│                            ConfigMap, ServiceAccounts
+│
+├── scripts/                 Operations: configure-eks.js, deploy-eks.js, verify-eks.js (live E2E test)
+├── docs/                    demo.md, cleanup.md, ownership-transfer.md
+└── .github/workflows/       CI/CD pipeline (test → build → push to ECR → Helm deploy → E2E)
+```
+
+| Layer | Folder | Tool |
+|---|---|---|
+| Application | `app/` | Node.js, Docker |
+| Infrastructure | `infra/terraform/` | Terraform |
+| Kubernetes | `helm/checkout-lab/` | Helm |
+| Deploy and test | `scripts/`, `.github/workflows/` | Node.js, GitHub Actions |

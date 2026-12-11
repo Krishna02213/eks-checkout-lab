@@ -20,7 +20,7 @@ run Terraform destroy as a migration shortcut.
 ## Preparation
 
 ```sh
-node scripts/prepare-ownership.js
+node infra/legacy/cloudformation-migration/prepare-ownership.js
 ```
 
 This performs read-only AWS queries, verifies the account, maps each stack
@@ -45,7 +45,7 @@ Terraform imports.
 
 - Parse and compare templates; confirm no resource Properties changed.
 - Run cfn-lint on both `.retain.json` templates for ap-south-1.
-- Run cfn-guard with `infrastructure/policies/ownership-retain.guard`. These
+- Run cfn-guard with `infra/legacy/cloudformation-migration/ownership-retain.guard`. These
   migration rules only check retention; they are not a full security audit.
 - Validate templates through CloudFormation and create UPDATE change sets.
 - Review every change: allow retention-policy/metadata changes only. Reject
@@ -72,7 +72,7 @@ The reviewed change-set identifiers are saved in ignored `.migration/change-sets
 Run the guarded transfer batch from the original workspace:
 
 ```sh
-node scripts/finish-ownership.js
+node infra/legacy/cloudformation-migration/finish-ownership.js
 ```
 
 This backs up Terraform state locally, rechecks the change sets, applies retention,

@@ -49,10 +49,10 @@ resource "aws_iam_role_policy" "workload" {
   # Preserve the generated policy while following the current SNS key after recreation.
   policy = each.key == "worker" ? jsonencode({
     Version = "2012-10-17"
-    Statement = [for statement in jsondecode(file("${path.module}/../policies/${each.value}")).Statement : merge(statement, {
+    Statement = [for statement in jsondecode(file("${path.module}/policies/${each.value}")).Statement : merge(statement, {
       Resource = [for arn in statement.Resource : startswith(arn, "arn:aws:kms:") ? aws_kms_key.notifications.arn : arn]
     })]
-  }) : file("${path.module}/../policies/${each.value}")
+  }) : file("${path.module}/policies/${each.value}")
 }
 
 output "workload_role_arns" {
