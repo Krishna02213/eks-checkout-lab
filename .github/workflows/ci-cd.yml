@@ -1,218 +1,608 @@
-# Name shown in the GitHub "Actions" tab.
+
+# Name displayed in the GitHub Actions dashboard.
 name: CI/CD
 
-# Pull requests: test and lint only.
-# Push to main: test, build a commit-SHA image, push to ECR, Helm upgrade on EKS
-# (automatic rollback on failure), then run the live end-to-end smoke test.
+# ==========================================================
+# WORKFLOW TRIGGERS
+# ==========================================================
 
-# "on" = which events start this workflow.
+# Defines the events that trigger this workflow.
 on:
-  # Any pull request runs the test job (the deploy job skips itself for PRs).
+
+  # Trigger the workflow when a pull request is created or updated.
   pull_request:
-  # A push to main runs tests AND deploys...
+
+  # Trigger the workflow when code is pushed to the repository.
   push:
+
+    # Only trigger automatically for pushes to the main branch.
     branches: [main]
-    # ...unless only Markdown/docs changed (no point redeploying for docs).
+
+    # Do not trigger on pushes that only modify documentation.
     paths-ignore: ['**.md', 'docs/**']
-  # Adds a "Run workflow" button so you can start it by hand.
+
+  # Allow users to manually run the workflow from GitHub Actions.
   workflow_dispatch:
 
-# Default permission for the GitHub token: read the repo only (least privilege).
+# Defines default permissions for the GitHub Actions token.
 permissions:
+
+  # Allow the workflow to read repository files.
   contents: read
 
-# Variables available to every job and step below.
+# ==========================================================
+# GLOBAL ENVIRONMENT VARIABLES
+# Available to all jobs in this workflow.
+# ==========================================================
+
 env:
-  # AWS region where everything lives (Mumbai).
+
+  # AWS region where the infrastructure is deployed (Mumbai).
   AWS_REGION: ap-south-1
-  # IAM role GitHub assumes via OIDC (created in infra/terraform/github-actions.tf).
+
+  # AWS IAM role assumed by GitHub Actions using OIDC.
+  # This role is created through Terraform in github-actions.tf.
   AWS_ROLE_ARN: arn:aws:iam::946935221576:role/checkout-lab-github-deploy
-  # ECR repository that stores the Docker image.
+
+  # Amazon ECR repository used to store Docker images.
   ECR_REPOSITORY: checkout-lab
-  # EKS cluster name.
+
+  # Name of the existing Amazon EKS Kubernetes cluster.
   CLUSTER_NAME: checkout-lab
-  # Kubernetes namespace the app runs in.
+
+  # Kubernetes namespace where application resources are deployed.
   NAMESPACE: checkout-lab
-  # Helm release name (Helm's name for this installed app).
+
+  # Name of the existing Helm release inside Kubernetes.
   RELEASE: checkout-lab
-  # Public website hostname, used by the smoke test.
+
+  # Public domain of the deployed application.
   HOSTNAME_PUBLIC: krishnasenportfolio.win
 
+# Defines all the jobs executed by this workflow.
 jobs:
-  # ---------------- JOB 1: tests and linting (runs on every trigger) ----------------
+
+  # ========================================================
+  # JOB 1: CONTINUOUS INTEGRATION (CI)
+  # Tests and validates code before deployment.
+  # ========================================================
+
+  # Unique identifier of the testing job.
   test:
+
+    # Job name displayed in GitHub Actions.
     name: Test and lint
-    # Fresh Ubuntu virtual machine provided by GitHub.
+
+    # Execute this job on a GitHub-hosted Ubuntu virtual machine.
     runs-on: ubuntu-latest
-    # "services" = side containers started next to the job, so tests use a REAL database and cache.
+
+    # ======================================================
+    # TEMPORARY DATABASE AND CACHE CONTAINERS
+    # ======================================================
+
+    # Start Docker service containers alongside the runner.
     services:
-      # Throwaway PostgreSQL 17 database for the tests.
+
+      # Unique identifier of the PostgreSQL service.
       postgres:
+
+        # Pull PostgreSQL version 17 Alpine image from Docker Hub.
         image: postgres:17-alpine
+
+        # Environment variables used to initialize PostgreSQL.
         env:
+
+          # Create a PostgreSQL user with this username.
           POSTGRES_USER: checkout_lab
+
+          # Create a database with this name.
           POSTGRES_DB: checkout_lab
-          # Fake password that only exists inside this CI run.
+
+          # Password of the temporary PostgreSQL user.
+          # This is not the production AWS RDS password.
           POSTGRES_PASSWORD: ci-only-password
-        # Expose Postgres on the runner's localhost:5432.
+
+        # Map runner port 5432 to PostgreSQL container port 5432.
         ports: ['5432:5432']
-        # Wait until Postgres answers before the steps start.
+
+        # Pass additional Docker container configuration.
+        # >- combines the following lines into one string.
         options: >-
-          --health-cmd "pg_isready -U checkout_lab" --health-interval 5s --health-timeout 5s --health-retries 20
-      # Throwaway Redis 7 cache for the tests.
+          --health-cmd "pg_isready -U checkout_lab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+        # --health-cmd: Check PostgreSQL connection readiness.
+        # --health-interval: Perform a health check every 5 seconds.
+        # --health-timeout: Allow 5 seconds for each health check.
+        # --health-retries: Mark unhealthy after 20 consecutive failures.
+
+      # Unique identifier of the Redis service.
       redis:
+
+        # Pull Redis version 7 Alpine image from Docker Hub.
         image: redis:7-alpine
+
+        # Map runner port 6379 to Redis container port 6379.
         ports: ['6379:6379']
-        # Wait until Redis answers PING.
+
+        # Configure Docker health checks for Redis.
         options: >-
-          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
-    # Environment variables the app reads to find the test database and cache.
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+        # --health-cmd: Send PING to Redis and expect PONG.
+        # --health-interval: Check Redis every 5 seconds.
+        # --health-timeout: Allow 5 seconds for a response.
+        # --health-retries: Allow 20 consecutive failed checks.
+
+    # ======================================================
+    # TEST ENVIRONMENT VARIABLES
+    # These values are used only during CI testing.
+    # They are not production Helm or AWS RDS values.
+    # ======================================================
+
+    # Environment variables available to every step in the test job.
     env:
+
+      # Connect to PostgreSQL through the runner's localhost.
+      # This is the temporary container, not Amazon RDS.
       POSTGRES_HOST: 127.0.0.1
+
+      # Default PostgreSQL database connection port.
       POSTGRES_PORT: '5432'
+
+      # Username of the temporary PostgreSQL database.
       POSTGRES_USER: checkout_lab
+
+      # Name of the temporary PostgreSQL database.
       POSTGRES_DB: checkout_lab
+
+      # Password matching the PostgreSQL service container.
       POSTGRES_PASSWORD: ci-only-password
+
+      # Redis connection URL pointing to the temporary Redis container.
       REDIS_URL: redis://127.0.0.1:6379
-      # Cart cache lifetime in seconds.
+
+      # Shopping cart cache expires after 30 seconds.
       CART_CACHE_TTL_SECONDS: '30'
-    # Run "run:" commands inside app/ unless a step says otherwise.
+
+    # Defines default settings for this job.
     defaults:
+
+      # Apply these settings to shell commands using run.
       run:
+
+        # Execute shell commands inside the repository's app folder.
         working-directory: app
+
+    # Defines the sequential steps executed by the testing job.
     steps:
-      # Download the repository code onto the runner.
+
+      # Download the repository code onto the Ubuntu runner.
       - uses: actions/checkout@v4
-      # Install Node.js 22 and cache npm downloads between runs.
+
+      # Install Node.js using the official GitHub Action.
       - uses: actions/setup-node@v4
+
+        # Input parameters passed to the setup-node action.
         with:
+
+          # Install Node.js version 22.
           node-version: 22
+
+          # Enable caching of downloaded npm packages.
           cache: npm
+
+          # Use package-lock.json to generate the dependency cache key.
           cache-dependency-path: app/package-lock.json
-      # Install exact dependency versions from package-lock.json.
+
+      # Install exact dependency versions from app/package-lock.json.
       - run: npm ci
-      # Run app/tests/local-flow.test.js against the Postgres and Redis containers above.
+
+      # Display name of the application testing step.
       - name: Unit and integration tests (real PostgreSQL and Redis)
+
+        # Execute the test script defined in app/package.json.
+        # Tests use the temporary PostgreSQL and Redis containers.
         run: npm test
-      # Install the Helm CLI.
+
+      # Install Helm CLI on the GitHub Actions runner.
       - uses: azure/setup-helm@v4
+
+        # Input parameters for the Helm installation action.
         with:
+
+          # Install the specified Helm version.
           version: v4.3.2
-      # Check the Helm chart for mistakes. The --set values are dummy placeholders
-      # because the chart refuses to render without them (see "required" in templates).
+
+      # Display name of the Helm chart validation step.
       - name: Helm lint
+
+        # Override the default app directory.
+        # Execute this step from the repository root.
         working-directory: .
+
+        # Validate the Helm chart using temporary configuration values.
+        # These values are NOT deployed to production.
         run: >-
           helm lint helm/checkout-lab
-          --set database.host=db.example --set redis.url=rediss://cache.example:6379
-          --set ingress.enabled=true --set ingress.hostname=example.com
+          --set database.host=db.example
+          --set redis.url=rediss://cache.example:6379
+          --set ingress.enabled=true
+          --set ingress.hostname=example.com
           --set ingress.certificateArn=arn:aws:acm:ap-south-1:000000000000:certificate/example
-      # Install the Terraform CLI.
+
+        # helm lint: Check the Helm chart for configuration problems.
+        # helm/checkout-lab: Location of the Helm chart directory.
+        # database.host: Dummy PostgreSQL/RDS hostname.
+        # redis.url: Dummy TLS-enabled Redis endpoint.
+        # ingress.enabled: Enable Ingress during chart validation.
+        # ingress.hostname: Dummy public website domain.
+        # ingress.certificateArn: Dummy AWS ACM SSL certificate ARN.
+        # --set: Temporarily override the Helm values.yaml configuration.
+
+      # Install Terraform CLI on the GitHub Actions runner.
       - uses: hashicorp/setup-terraform@v3
-      # Check Terraform formatting and syntax. Nothing is applied to AWS here.
+
+      # Display name of the Terraform validation step.
       - name: Terraform format and validate
+
+        # Execute commands inside the Terraform infrastructure directory.
         working-directory: infra/terraform
+
+        # | allows multiple shell commands to execute sequentially.
         run: |
-          # Fail if any .tf file is not formatted the standard way.
+
+          # Verify that all Terraform files follow standard formatting.
+          # -check checks formatting without modifying files.
+          # -recursive checks files in subdirectories as well.
           terraform fmt -check -recursive
-          # Download providers only; -backend=false means no state is touched.
+
+          # Initialize Terraform and download required providers/modules.
+          # -backend=false prevents remote state backend initialization.
+          # -input=false disables interactive prompts.
           terraform init -backend=false -input=false
-          # Check the configuration is valid.
+
+          # Validate Terraform syntax and configuration consistency.
+          # Does not create or modify AWS infrastructure.
           terraform validate
 
-  # ---------------- JOB 2: build and deploy (main branch only) ----------------
+  # ========================================================
+  # JOB 2: CONTINUOUS DEPLOYMENT (CD)
+  # Build Docker image, push to ECR and deploy to EKS.
+  # ========================================================
+
+  # Unique identifier of the deployment job.
   deploy:
+
+    # Job name displayed in the GitHub Actions dashboard.
     name: Build, push and deploy to EKS
-    # Run only after the "test" job passes.
+
+    # Make deployment dependent on successful completion of the test job.
     needs: test
-    # Never deploy from a pull request; only from main.
+
+    # Execute deployment only when the event is not a pull request
+    # and the selected Git branch is main.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+
+    # Create a separate GitHub-hosted Ubuntu runner for deployment.
     runs-on: ubuntu-latest
+
+    # Define permissions required specifically by the deployment job.
     permissions:
+
+      # Allow the runner to read repository contents.
       contents: read
-      id-token: write # GitHub OIDC token -> short-lived AWS role credentials
-    # Only one deploy at a time; a new one waits instead of cancelling a running one.
+
+      # Allow requesting an OIDC token for AWS authentication.
+      id-token: write
+
+    # Control simultaneous workflow deployments.
     concurrency:
+
+      # All deployment jobs belong to the same concurrency group.
       group: deploy-eks
+
+      # Do not cancel an already running deployment.
+      # GitHub may replace older pending deployments with newer ones.
       cancel-in-progress: false
+
+    # Defines all sequential deployment steps.
     steps:
-      # Download the code.
+
+      # ====================================================
+      # PHASE 1: PREPARE DEPLOYMENT RUNNER
+      # ====================================================
+
+      # Download the repository code onto the deployment runner.
       - uses: actions/checkout@v4
-      # Node.js is needed later for scripts/verify-eks.js.
+
+      # Install Node.js for executing the smoke-test script later.
       - uses: actions/setup-node@v4
+
+        # Input configuration for the Node.js setup action.
         with:
+
+          # Install Node.js version 22.
           node-version: 22
-      # Swap the GitHub OIDC token for temporary AWS credentials (no stored AWS keys).
+
+      # ====================================================
+      # PHASE 2: AWS AUTHENTICATION USING OIDC
+      # ====================================================
+
+      # Obtain temporary AWS credentials using GitHub OIDC.
+      # Permanent AWS access keys are not required.
       - uses: aws-actions/configure-aws-credentials@v4
+
+        # Pass AWS authentication configuration to the action.
         with:
+
+          # Read the IAM role ARN from the global env section.
+          # AWS STS provides temporary credentials for this role.
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
+
+          # Read the AWS region from the global env section.
           aws-region: ${{ env.AWS_REGION }}
-      # Log Docker in to ECR; outputs the registry address for later steps.
+
+      # Assign a unique identifier to the ECR login step.
       - id: ecr
+
+        # Authenticate the runner's Docker client with Amazon ECR.
+        # This action provides the ECR registry URL as an output.
         uses: aws-actions/amazon-ecr-login@v2
-      # Decide the image tag: "sha-" + first 12 characters of the commit ID.
+
+      # ====================================================
+      # PHASE 3: GENERATE DOCKER IMAGE TAG
+      # ====================================================
+
+      # Unique identifier used to access outputs from this step.
       - id: tag
+
+        # Display name of the image-tag generation step.
         name: Choose image tag
+
+        # Execute the following commands using the runner's shell.
         run: |
+
+          # GITHUB_SHA is automatically provided by GitHub.
+          # Extract the first 12 characters of the current commit SHA.
+          # Example result: sha-a1b2c3d4e5f6
           TAG="sha-${GITHUB_SHA::12}"
-          # Save tag and full image name as step outputs (steps.tag.outputs.*).
+
+          # Store the generated tag in GitHub's step-output file.
+          # Later steps access it using steps.tag.outputs.tag.
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          # Construct the complete Docker image address.
+          # Registry comes from the ECR login step.
+          # Repository comes from global environment variables.
+          # Tag comes from the TAG variable generated above.
           echo "image=${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
-          # ECR tags are immutable: a re-run of the same commit reuses the existing image.
+
+          # Query ECR to check whether this image tag already exists.
+          # --repository-name identifies the ECR repository.
+          # --image-ids identifies the image by its tag.
+          # >/dev/null discards normal command output.
+          # 2>&1 redirects error output to the same destination.
           if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+
+            # The AWS command succeeded, meaning the image exists.
+            # Save exists=true as a step output.
             echo "exists=true" >> "$GITHUB_OUTPUT"
+
+          # Execute this block if the AWS command fails.
           else
+
+            # Treat the image as unavailable.
+            # A failed AWS request can also enter this branch.
             echo "exists=false" >> "$GITHUB_OUTPUT"
+
+          # End the Bash if-else condition.
           fi
-      # Set up Docker Buildx (advanced builder). Skipped if the image already exists.
+
+      # ====================================================
+      # PHASE 4: BUILD AND PUSH DOCKER IMAGE
+      # ====================================================
+
+      # Install and configure Docker Buildx for advanced image builds.
       - uses: docker/setup-buildx-action@v3
+
+        # Execute only if the image does not already exist in ECR.
         if: steps.tag.outputs.exists == 'false'
-      # Build app/Dockerfile and push the image to ECR.
+
+      # Display name of the Docker build and push step.
       - name: Build and push image
+
+        # Skip building if the commit image is already available.
         if: steps.tag.outputs.exists == 'false'
+
+        # Use the official Docker build and push GitHub Action.
         uses: docker/build-push-action@v6
+
+        # Input parameters for the Docker build action.
         with:
-          # Build from the app/ folder.
+
+          # Use the app directory as the Docker build context.
+          # By default, it reads the Dockerfile at app/Dockerfile.
           context: app
-          # EKS nodes are x86 (amd64), so build for that CPU type.
+
+          # Build the image for Linux x86-64 architecture.
+          # This must match the architecture of the EKS worker nodes.
           platforms: linux/amd64
+
+          # Automatically push the built image to Amazon ECR.
           push: true
+
+          # Retrieve the complete image address from the tag step.
+          # Example: ECR_REGISTRY/checkout-lab:sha-a1b2c3d4e5f6
           tags: ${{ steps.tag.outputs.image }}
-          # Reuse Docker layers from earlier runs to build faster.
+
+          # Retrieve previously cached Docker layers from GitHub Actions.
           cache-from: type=gha
+
+          # Save Docker build layers to the GitHub Actions cache.
+          # mode=max includes intermediate build layers.
           cache-to: type=gha,mode=max
-      # Install Helm on the deploy runner.
+
+      # ====================================================
+      # PHASE 5: CONNECT TO AMAZON EKS
+      # ====================================================
+
+      # Install Helm CLI on the deployment runner.
       - uses: azure/setup-helm@v4
+
+        # Input parameters for Helm installation.
         with:
+
+          # Install the specified Helm version.
           version: v4.3.2
-      # Write kubeconfig so kubectl/helm can talk to the EKS cluster.
+
+      # Display name of the EKS connection step.
       - name: Connect to EKS
+
+        # Generate or update the runner's kubeconfig.
+        # --name: EKS cluster name from global environment variables.
+        # --region: AWS region from global environment variables.
+        # --alias: Assign a readable name to the Kubernetes context.
+        # The generated kubeconfig is used by Helm and kubectl.
         run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --alias "$CLUSTER_NAME"
-      # Roll the pods to the new image.
-      # --reuse-values keeps every setting from the last deploy and changes only image.tag.
-      # --rollback-on-failure returns to the previous release if pods do not become healthy.
-      # --wait waits (up to 10 minutes) until all pods are Ready.
+
+      # ====================================================
+      # PHASE 6: ACTUAL APPLICATION DEPLOYMENT TO EKS
+      # ====================================================
+      #
+      # Helm chart location:
+      # helm/checkout-lab/
+      #
+      # Helm chart metadata:
+      # helm/checkout-lab/Chart.yaml
+      #
+      # Default chart configuration:
+      # helm/checkout-lab/values.yaml
+      #
+      # Kubernetes resource templates:
+      # helm/checkout-lab/templates/
+      #
+      # Production configuration source:
+      # Previously installed Helm release values.
+      #
+      # Production RDS host:
+      # Existing database.host value.
+      #
+      # Production Redis URL:
+      # Existing redis.url value.
+      #
+      # New Docker image tag:
+      # Generated by the previous tag step.
+      # ====================================================
+
+      # Display name of the actual Kubernetes deployment step.
       - name: Helm upgrade (rolls back automatically on failure)
+
+        # Execute the following deployment commands.
         run: |
+
+          # helm upgrade: Update an existing Helm release.
+          # $RELEASE: Release name from global env variables.
+          # helm/checkout-lab: Helm chart directory in the repository.
+          #
+          # --namespace: Kubernetes namespace for the application.
+          # --kube-context: Kubernetes context of the target EKS cluster.
+          #
+          # --reuse-values: Reuse the previous Helm release configuration.
+          # Preserves existing RDS, Redis and other configured values.
+          #
+          # --set image.tag: Override the previous Docker image tag.
+          # The new tag comes from steps.tag.outputs.tag.
+          #
+          # --rollback-on-failure: Roll back if the Helm upgrade fails.
+          # --wait: Wait for supported Kubernetes resources to be ready.
+          # --timeout 10m: Allow up to 10 minutes per Helm operation.
+
           helm upgrade "$RELEASE" helm/checkout-lab \
             --namespace "$NAMESPACE" --kube-context "$CLUSTER_NAME" \
             --reuse-values --set image.tag=${{ steps.tag.outputs.tag }} \
             --rollback-on-failure --wait --timeout 10m
-          # Print the resulting deployments and pods in the log.
+
+          # After Helm updates the Kubernetes resources,
+          # the Deployment controller manages the pod rollout.
+          # Kubernetes nodes pull the new Docker image from ECR.
+
+          # kubectl: Kubernetes command-line tool.
+          # --context: Select the target EKS cluster.
+          # -n: Select the application namespace.
+          # get deployments,pods: List deployments and pods.
+          # -o wide: Display additional resource and node details.
           kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
-      # Test the real public website end to end (cart -> order -> S3 -> payment -> SQS -> SNS).
+
+      # ====================================================
+      # PHASE 7: LIVE END-TO-END APPLICATION TESTING
+      # ====================================================
+
+      # Display name of the post-deployment smoke-test step.
       - name: Live end-to-end smoke test
+
+        # Environment variables available specifically to this step.
         env:
+
+          # Read the public domain from the global env section.
+          # Pass it to the verification script as CHECKOUT_HOSTNAME.
           CHECKOUT_HOSTNAME: ${{ env.HOSTNAME_PUBLIC }}
+
+        # Execute the JavaScript verification script using Node.js.
+        # File location: scripts/verify-eks.js.
+        # Intended flow: Cart -> Order -> S3 -> Payment -> SQS -> SNS.
+        # A failure here fails the workflow but does not automatically
+        # roll back the already completed Helm upgrade.
         run: node scripts/verify-eks.js
-      # Always (even on failure) write a short summary on the workflow run page.
+
+      # ====================================================
+      # PHASE 8: GENERATE DEPLOYMENT SUMMARY
+      # ====================================================
+
+      # Display name of the deployment reporting step.
       - name: Deployment summary
+
+        # Run this step even if previous steps have failed.
         if: always()
+
+        # Execute the following Bash commands.
         run: |
+
+          # Group multiple commands to redirect their combined output.
           {
+
+            # Print a Markdown heading for the deployment report.
             echo "### Deployment"
+
+            # Print the complete Docker image address.
+            # Retrieve the address from the earlier tag step.
+            # Escaped backticks format the image address as Markdown code.
             echo "- Image: \`${{ steps.tag.outputs.image }}\`"
+
+            # Print the public URL of the deployed website.
             echo "- Site: https://$HOSTNAME_PUBLIC"
-            # Include the smoke-test result file if the test produced one.
-            if [ -f eks-smoke-result.log ]; then echo '```json'; cat eks-smoke-result.log; echo '```'; fi
+
+            # Check whether the smoke-test result file exists.
+            # -f checks whether the specified file is a regular file.
+            if [ -f eks-smoke-result.log ]; then
+
+              # Start a JSON Markdown code block in the report.
+              echo '```json'
+
+              # Read and print the contents of the smoke-test log file.
+              cat eks-smoke-result.log
+
+              # Close the Markdown code block.
+              echo '```'
+
+            # End the Bash if condition.
+            fi
+
+          # End the command group.
+          # Append all generated output to GitHub's workflow summary.
           } >> "$GITHUB_STEP_SUMMARY"
