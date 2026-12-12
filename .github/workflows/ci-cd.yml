@@ -553,20 +553,30 @@ jobs:
           kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
 
       # Install/upgrade the Grafana Cloud collector (Grafana Alloy, chart grafana/k8s-monitoring).
-      # It ships pod/node metrics and all pod logs to Grafana Cloud (Prometheus + Loki).
-      # Settings: helm/monitoring/values.yaml. The access token comes from the GitHub secret
-      # GRAFANA_CLOUD_TOKEN (GitHub masks it in logs); it is never written to the repo.
+      # It ships pod/node metrics, the Order Service metrics and all pod logs to Grafana Cloud
+      # (Prometheus + Loki). Settings: helm/monitoring/values.yaml.
+      # Credentials: the Kubernetes Secret "grafana-cloud-credentials" is built here from the
+      # GitHub secret GRAFANA_CLOUD_TOKEN (masked in logs, never in the repo) and the two
+      # stack user IDs in the values file.
       - name: Deploy Grafana Cloud monitoring (Alloy)
         env:
           GRAFANA_CLOUD_TOKEN: ${{ secrets.GRAFANA_CLOUD_TOKEN }}
+          MON_VALUES: helm/monitoring/values.yaml
         run: |
+          kubectl --context "$CLUSTER_NAME" create namespace monitoring --dry-run=client -o yaml \
+            | kubectl --context "$CLUSTER_NAME" apply -f -
+          printf '%s' "$GRAFANA_CLOUD_TOKEN" \
+            | kubectl --context "$CLUSTER_NAME" -n monitoring create secret generic grafana-cloud-credentials \
+                --from-file=password=/dev/stdin \
+                --from-literal=prometheus-username="$(yq '.destinations["grafana-cloud-metrics"].auth.username' "$MON_VALUES")" \
+                --from-literal=loki-username="$(yq '.destinations["grafana-cloud-logs"].auth.username' "$MON_VALUES")" \
+                --dry-run=client -o yaml \
+            | kubectl --context "$CLUSTER_NAME" -n monitoring apply -f -
           helm repo add grafana https://grafana.github.io/helm-charts
           helm repo update grafana
           helm upgrade --install grafana-cloud grafana/k8s-monitoring --version 4.6.3 \
-            --namespace monitoring --create-namespace --kube-context "$CLUSTER_NAME" \
-            -f helm/monitoring/values.yaml \
-            --set-string "collectorCommon.alloy.remoteConfig.auth.password=$GRAFANA_CLOUD_TOKEN" \
-            --rollback-on-failure --wait --timeout 10m
+            --namespace monitoring --kube-context "$CLUSTER_NAME" \
+            -f "$MON_VALUES" --rollback-on-failure --wait --timeout 10m
           kubectl --context "$CLUSTER_NAME" -n monitoring get pods -o wide
 
       # ====================================================

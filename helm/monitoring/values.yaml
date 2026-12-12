@@ -1,53 +1,90 @@
-# Values for the Grafana "k8s-monitoring" Helm chart (Grafana Cloud collector).
+# Values for the Grafana "k8s-monitoring" Helm chart (v4) = the Grafana Cloud collector.
 # Installed by the CI/CD pipeline as release "grafana-cloud" in namespace "monitoring".
 #
-# What it does: runs Grafana Alloy on every node. Alloy collects pod/node metrics and
-# all pod logs and pushes them to Grafana Cloud (Prometheus + Loki). Nothing is stored
-# in the cluster. Which data is collected is managed from Grafana Cloud
-# (Observability -> Kubernetes -> Configuration) through Fleet Management (remoteConfig).
+# What it does: runs Grafana Alloy on every node. Alloy collects pod/node metrics, the
+# Order Service's business metrics and all pod logs, and pushes them to Grafana Cloud
+# (Prometheus + Loki). Nothing is stored in the cluster. Everything it collects is defined
+# here, in git (no Fleet Management remote config).
 #
-# The access token is NOT in this file: the pipeline passes it from the GitHub secret
-# GRAFANA_CLOUD_TOKEN with --set-string collectorCommon.alloy.remoteConfig.auth.password=...
+# The access token is NOT in this file: the pipeline copies the GitHub secret
+# GRAFANA_CLOUD_TOKEN into the Kubernetes Secret "grafana-cloud-credentials" (keys: password,
+# prometheus-username, loki-username), which both destinations below read.
 
-# Cluster name shown in Grafana Cloud dashboards and alerts.
+# Cluster name: becomes the "cluster" label on every metric and log line.
 cluster:
   name: checkout-lab
 
-collectorCommon:
-  alloy:
-    # Alloy gets its pipelines (what to scrape/collect) from Grafana Cloud Fleet Management.
-    remoteConfig:
-      enabled: true
-      url: https://fleet-management-prod-018.grafana.net
-      auth:
-        type: basic
-        # Grafana Cloud stack user ID (not a secret).
-        username: "1932886"
+# Where data goes: the Grafana Cloud stack "regalrug2358".
+destinations:
+  grafana-cloud-metrics:
+    type: prometheus
+    url: https://prometheus-prod-43-prod-ap-south-1.grafana.net/api/prom/push
+    auth:
+      type: basic
+      # Prometheus user ID of the stack (not a secret). The chart reads it from the Secret
+      # (key below); the pipeline copies this value there.
+      username: "3789982"
+      usernameKey: prometheus-username
+    secret:
+      create: false
+      name: grafana-cloud-credentials
+      namespace: monitoring
+  grafana-cloud-logs:
+    type: loki
+    url: https://logs-prod-028.grafana.net/loki/api/v1/push
+    auth:
+      type: basic
+      # Loki user ID of the stack (not a secret). Copied into the Secret by the pipeline.
+      username: "1890659"
+      usernameKey: loki-username
+    secret:
+      create: false
+      name: grafana-cloud-credentials
+      namespace: monitoring
+
+# --- Features (what to collect) ---
+
+# Pod/container CPU + memory (cAdvisor), kubelet and kube-state-metrics: infra dashboard + alerts.
+clusterMetrics:
+  enabled: true
+  collector: alloy
+
+# Node CPU/memory/disk from node-exporter: infra dashboard + node memory alert.
+hostMetrics:
+  enabled: true
+  collector: alloy
+  linuxHosts:
+    enabled: true
+
+# All pod logs -> Loki.
+podLogsViaLoki:
+  enabled: true
+  collector: alloy
+
+# Scrapes pods annotated k8s.grafana.com/scrape=true (the Order Service's /metrics):
+# application dashboard + payment failure alert.
+annotationAutodiscovery:
+  enabled: true
+  collector: alloy
+
+# --- Collector ---
 
 collectors:
   alloy:
-    # "small" = requests 100m CPU / 128Mi, limits 500m / 512Mi (the wizard used "large",
-    # 1Gi per node, too much for our 2 x 4 GiB nodes).
-    # "host-network" from the wizard is removed: it is only needed for Beyla (disabled below),
-    # and with it the Alloy pods could not find a network interface (no eth0 on the node),
-    # so clustering fell back to localhost and the two Alloy pods could not share scrape work.
-    presets: [small, root, host-storage, host-cgroup, clustered, service-discovery, filesystem-log-reader, daemonset, otel-receiver]
-    extraService:
-      enabled: true
-      name: otel-receiver
+    # One Alloy pod per node, clustered so the two pods split the scrape work.
+    # "small" = requests 100m CPU / 128Mi, limits 500m / 512Mi.
+    presets: [small, root, host-storage, host-cgroup, clustered, filesystem-log-reader, daemonset]
+
+# --- Telemetry services (exporters the features above read) ---
 
 telemetryServices:
-  # Node CPU/memory/disk metrics (infra dashboard).
   node-exporter:
     deploy: true
-  # Pod/deployment state metrics: restarts, replicas, requests/limits (infra dashboard, alerts).
   kube-state-metrics:
     deploy: true
-  # eBPF auto-instrumentation and SDK injection: not needed, our app exposes its own metrics.
   beyla:
     deploy: false
   sdkInjector:
     deploy: false
-  # Cost metrics: off to save resources.
   opencost:
     deploy: false
