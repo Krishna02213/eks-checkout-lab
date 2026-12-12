@@ -28,7 +28,10 @@ collectors:
   alloy:
     # "small" = requests 100m CPU / 128Mi, limits 500m / 512Mi (the wizard used "large",
     # 1Gi per node, too much for our 2 x 4 GiB nodes).
-    presets: [small, root, host-network, host-storage, host-cgroup, clustered, service-discovery, filesystem-log-reader, daemonset, otel-receiver]
+    # "host-network" from the wizard is removed: it is only needed for Beyla (disabled below),
+    # and with it the Alloy pods could not find a network interface (no eth0 on the node),
+    # so clustering fell back to localhost and the two Alloy pods could not share scrape work.
+    presets: [small, root, host-storage, host-cgroup, clustered, service-discovery, filesystem-log-reader, daemonset, otel-receiver]
     extraService:
       enabled: true
       name: otel-receiver
