@@ -252,7 +252,7 @@ jobs:
           terraform fmt -check -recursive
 
           # Each folder is a separate stack (one per AWS service) with its own state.
-          for stack in network ecr eks rds elasticache s3 sqs sns acm iam; do
+          for stack in network ecr eks rds elasticache s3 sqs sns acm iam grafana; do
             echo "::group::$stack"
 
             # Initialize Terraform and download required providers/modules.
