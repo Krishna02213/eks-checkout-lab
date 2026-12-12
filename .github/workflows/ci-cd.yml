@@ -477,11 +477,12 @@ jobs:
 
       # Copy the RDS password from AWS Secrets Manager into the Kubernetes Secret the pods read.
       # The password only travels through a pipe: never echoed, never written to disk.
+      # jq -j prints it without a trailing newline (a newline would become part of the password).
       - name: Sync database password Secret
         run: |
           aws secretsmanager get-secret-value --secret-id "${{ steps.values.outputs.db_secret_arn }}" \
             --query SecretString --output text \
-            | jq -r '.password // error("database secret has no password")' \
+            | jq -j '.password // error("database secret has no password")' \
             | kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" create secret generic \
                 "${{ steps.values.outputs.db_k8s_secret }}" --from-file=password=/dev/stdin \
                 --dry-run=client -o yaml \
