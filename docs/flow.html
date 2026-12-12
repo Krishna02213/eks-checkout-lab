@@ -182,9 +182,9 @@ code{font-size:13px;color:var(--y);overflow-wrap:anywhere}
 <thead><tr><th>Folder</th><th>Contains</th></tr></thead>
 <tbody>
 <tr><td><code>app/</code></td><td>Website, Cart, Order, Worker code and Dockerfile</td></tr>
-<tr><td><code>infra/terraform/</code></td><td>VPC, EKS, RDS, Redis, S3, SQS, SNS, IAM</td></tr>
+<tr><td><code>infra/terraform/&lt;service&gt;/</code></td><td>One state per service: network, EKS, RDS, Redis, S3, SQS, SNS, ACM, ECR, IAM</td></tr>
 <tr><td><code>helm/checkout-lab/</code></td><td>Deployments, Services, Ingress</td></tr>
-<tr><td><code>scripts/</code></td><td>Deploy and live end-to-end test</td></tr>
+<tr><td><code>scripts/</code></td><td>Live end-to-end test (run by the pipeline)</td></tr>
 <tr><td><code>.github/workflows/</code></td><td>CI/CD pipeline</td></tr>
 </tbody>
 </table>

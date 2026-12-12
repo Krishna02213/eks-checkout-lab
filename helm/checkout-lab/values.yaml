@@ -1,6 +1,8 @@
-# Default settings for the chart. Templates read these as .Values.<name>.
-# For AWS, scripts/configure-eks.js generates values-aws.json, which overrides
-# the empty values below with real endpoints and ARNs from Terraform.
+# THE single source of deployment settings. The CI/CD pipeline deploys with this file only.
+# Templates read these as .Values.<name>. Endpoints and ARNs come from the Terraform
+# outputs (terraform -chdir=infra/terraform/<stack> output); update them here if infra changes.
+# The only value the pipeline overrides is image.tag (sha-<commit> of the build).
+# No secrets in this file: the database password stays in AWS Secrets Manager.
 
 # Docker image used by every component.
 image:
@@ -32,34 +34,38 @@ worker:
   replicas: 1
   port: 3003
 
-# AWS resources the app uses (filled in from Terraform outputs).
+# AWS resources the app uses (Terraform stacks s3, sqs, sns).
 aws:
   region: ap-south-1
   # S3 bucket for order documents.
-  documentsBucket: ""
+  documentsBucket: checkout-lab-orders-946935221576-ap-south-1
   # SQS queue that receives order.paid events.
-  queueUrl: ""
+  queueUrl: https://sqs.ap-south-1.amazonaws.com/946935221576/checkout-lab-orders
   # SNS topic that sends the "Order paid" email.
-  topicArn: ""
+  topicArn: arn:aws:sns:ap-south-1:946935221576:checkout-lab-orders
 
 # Kubernetes service accounts. A roleArn links the pod to an AWS IAM role (IRSA),
 # so only Order and Worker get AWS permissions.
 serviceAccounts:
   cart: {}
   website: {}
+  # IAM roles from the Terraform iam stack.
   order:
-    roleArn: ""
+    roleArn: arn:aws:iam::946935221576:role/checkout-lab-order
   worker:
-    roleArn: ""
+    roleArn: arn:aws:iam::946935221576:role/checkout-lab-worker
 
-# PostgreSQL (RDS) connection settings.
+# PostgreSQL (RDS) connection settings (Terraform rds stack).
 database:
   # RDS endpoint; must be set (the configmap template refuses an empty value).
-  host: ""
+  host: checkout-lab-db.c1e8gqkwku76.ap-south-1.rds.amazonaws.com
   port: 5432
   name: checkout_lab
   user: checkout_lab
-  # Name of the Kubernetes Secret holding the password (created by configure-eks.js).
+  # Secrets Manager secret (ARN only, not the password) that RDS keeps the password in.
+  # The pipeline reads it and writes the Kubernetes Secret below before each deploy.
+  secretArn: arn:aws:secretsmanager:ap-south-1:946935221576:secret:rds!db-823861cf-b1a8-47e9-8a2c-997af86bf656-Dxyn1y
+  # Name of the Kubernetes Secret holding the password.
   existingSecret: checkout-lab-db
   # Key inside that Secret.
   passwordKey: password
@@ -77,15 +83,14 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-# Redis (ElastiCache) URL; "rediss://" means TLS. Must be set.
+# Redis (ElastiCache) URL; "rediss://" means TLS. Must be set (Terraform elasticache stack).
 redis:
-  url: ""
+  url: rediss://master.checkout-lab-cache.bnac17.aps1.cache.amazonaws.com:6379
 
 # Public entry point through an AWS Application Load Balancer (ALB).
 ingress:
-  # Off by default; the AWS values turn it on.
-  enabled: false
-  # Public domain name.
-  hostname: ""
-  # ACM certificate used for HTTPS.
-  certificateArn: ""
+  enabled: true
+  # Public domain name (also used by the pipeline's smoke test).
+  hostname: krishnasenportfolio.win
+  # ACM certificate used for HTTPS (Terraform acm stack).
+  certificateArn: arn:aws:acm:ap-south-1:946935221576:certificate/d1d19da0-4a48-426b-8d56-2d231c6599db

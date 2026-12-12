@@ -13,6 +13,5 @@ node_modules/
 *.tfvars
 *.tfvars.json
 crash.log
-helm/checkout-lab/values-aws.json
 .migration/
 .tools/

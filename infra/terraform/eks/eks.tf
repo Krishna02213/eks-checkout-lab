@@ -8,14 +8,7 @@ resource "aws_eks_cluster" "main" {
 
   # Networking: which subnets the cluster can use, and its API endpoint.
   vpc_config {
-    subnet_ids = [
-      aws_subnet.public_a.id,
-      aws_subnet.public_b.id,
-      aws_subnet.public_c.id,
-      aws_subnet.private_a.id,
-      aws_subnet.private_b.id,
-      aws_subnet.private_c.id,
-    ]
+    subnet_ids = concat(local.network.public_subnet_ids, local.network.private_subnet_ids)
 
     # Extra firewall for the control plane.
     security_group_ids = [aws_security_group.control_plane.id]

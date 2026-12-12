@@ -91,7 +91,7 @@ resource "aws_eks_node_group" "workers" {
   # IAM role above.
   node_role_arn = aws_iam_role.nodes.arn
   # Nodes run in the public subnets (no NAT gateway needed).
-  subnet_ids = [aws_subnet.public_a.id, aws_subnet.public_b.id, aws_subnet.public_c.id]
+  subnet_ids = local.network.public_subnet_ids
   # Instance size: 2 vCPU, 4 GiB, x86 (why CI builds linux/amd64).
   instance_types = [
     "c7i-flex.large"

@@ -25,11 +25,15 @@ Save demonstration evidence and any documents you want to keep first.
    helm --kube-context checkout-lab uninstall aws-load-balancer-controller -n kube-system
    ```
 
-6. Once ownership transfer is verified, create and inspect a fresh destroy plan:
+6. Once ownership transfer is verified, create and inspect a fresh destroy plan
+   for each stack, in reverse dependency order (iam, elasticache, rds, eks, then
+   acm, sns, sqs, s3, ecr, network):
 
    ```sh
-   terraform -chdir=infra/terraform plan -destroy -out=cleanup.tfplan
-   terraform -chdir=infra/terraform show cleanup.tfplan
+   for s in iam elasticache rds eks acm sns sqs s3 ecr network; do
+     terraform -chdir=infra/terraform/$s plan -destroy -out=cleanup.tfplan
+     terraform -chdir=infra/terraform/$s show cleanup.tfplan
+   done
    ```
 
    Confirm that only this lab's resources are included. The lab S3 bucket has
@@ -39,8 +43,9 @@ Save demonstration evidence and any documents you want to keep first.
    deletion; inspect its `force_delete` setting and any destroy failure before
    removing images. KMS deletion is scheduled with a seven-day waiting period.
 
-7. Only when ready to permanently delete the lab, apply the reviewed cleanup
-   plan. Do not apply a stale plan created before Helm and ALB cleanup.
+7. Only when ready to permanently delete the lab, apply each reviewed cleanup
+   plan in that same order (a stack's outputs must exist until the stacks that
+   read them are destroyed). Do not apply a stale plan created before Helm and ALB cleanup.
 8. Remove the root website CNAME from Cloudflare when the ALB is gone. Keep the
    ACM validation CNAME while the certificate is in use; remove it only if the
    certificate/domain setup is being retired too.

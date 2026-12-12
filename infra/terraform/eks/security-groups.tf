@@ -3,7 +3,7 @@
 resource "aws_security_group" "control_plane" {
   name        = "eksctl-checkout-lab-cluster-ControlPlaneSecurityGroup-j3DXHtQH6w12"
   description = "Communication between the control plane and worker nodegroups"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = local.network.vpc_id
   tags = {
     "alpha.eksctl.io/eksctl-version" : "0.232.0",
     "Name" : "eksctl-checkout-lab-cluster/ControlPlaneSecurityGroup",
@@ -17,7 +17,7 @@ resource "aws_security_group" "control_plane" {
 resource "aws_security_group" "shared_nodes" {
   name        = "eksctl-checkout-lab-cluster-ClusterSharedNodeSecurityGroup-qv0geIJEAImI"
   description = "Communication between all nodes in the cluster"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = local.network.vpc_id
   tags = {
     "alpha.eksctl.io/cluster-name" : "checkout-lab",
     "alpha.eksctl.io/cluster-oidc-enabled" : "false",

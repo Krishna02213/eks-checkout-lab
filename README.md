@@ -101,53 +101,39 @@ Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
 | Trigger | What runs |
 |---|---|
 | Pull request | `npm test` against real PostgreSQL 17 and Redis 7 service containers, `helm lint`, `terraform fmt -check` and `terraform validate` |
-| Push to `main` (code changes) or manual run | The same checks, then: build a `linux/amd64` image tagged `sha-<commit>`, push to ECR, `helm upgrade --reuse-values --set image.tag=…` with `--rollback-on-failure`, then the live `scripts/verify-eks.js` end-to-end test |
+| Push to `main` (code changes) or manual run | The same checks, then: build a `linux/amd64` image tagged `sha-<commit>`, push to ECR, copy the RDS password from Secrets Manager into the `checkout-lab-db` Secret, `helm upgrade --install -f helm/checkout-lab/values.yaml --set image.tag=…` with `--rollback-on-failure`, then the live `scripts/verify-eks.js` end-to-end test |
 
 AWS access uses GitHub OIDC: the workflow assumes
 `checkout-lab-github-deploy` (defined in
-[github-actions.tf](infra/terraform/github-actions.tf)) for at most one
+[github-actions.tf](infra/terraform/iam/github-actions.tf)) for at most one
 hour. Its trust policy accepts only the `main` branch of this repository, using
 GitHub's immutable subject `repo:Krishna02213@204240557/eks-checkout-lab@1491633620:ref:refs/heads/main`.
-It can push only to the `checkout-lab` ECR repository and describe the cluster.
+It can push only to the `checkout-lab` ECR repository, describe the cluster, and read the RDS password secret.
 Its EKS access entry grants `AmazonEKSEditPolicy` in the `checkout-lab`
 namespace only (no cluster admin). No AWS keys or secrets are stored in GitHub.
 
+**All deployment values live in one file: [helm/checkout-lab/values.yaml](helm/checkout-lab/values.yaml).**
+The pipeline deploys with that file only; the one override is `image.tag`
+(`sha-<commit>` of the build). To change an endpoint, ARN, hostname, replica
+count or resource limit, edit `values.yaml` and push to `main`. If Terraform
+outputs change, copy the new value into `values.yaml`. No secrets are in it:
+the database password stays in Secrets Manager (`database.secretArn`).
+
 Deliberately outside CI: Terraform `apply` (state is local, not a shared
-backend) and the Load Balancer Controller/database Secret setup done by
-`scripts/deploy-eks.js`. Run those locally when infrastructure changes.
+backend) and the AWS Load Balancer Controller, a cluster add-on in
+`kube-system` that the namespace-scoped CI role cannot manage. It is already
+installed (chart `3.7.1`, `keepTLSSecret=true`).
 Markdown-only commits do not deploy. Each deploy's smoke test creates one test
 order and sends one "Order paid" email.
 
 Roll back manually with
 `helm --kube-context checkout-lab -n checkout-lab rollback checkout-lab`.
 
-## Build and deploy an update manually
+## Deploy an update
 
-ECR tags are immutable. Normally CI builds and deploys. For a manual build pick a
-new tag and pass it as `IMAGE_TAG`; without it, `configure-eks.js` keeps the tag
-currently deployed (for example a CI `sha-…` tag) so a local run never rolls the
-cluster back.
-Set `IMAGE_TAG` to the new tag when deploying (below).
-
-```sh
-aws ecr get-login-password --region ap-south-1 \
-  | docker login --username AWS --password-stdin \
-    946935221576.dkr.ecr.ap-south-1.amazonaws.com
-docker buildx build --platform linux/amd64 \
-  -t 946935221576.dkr.ecr.ap-south-1.amazonaws.com/checkout-lab:v5 --push app
-IMAGE_TAG=v5 node scripts/deploy-eks.js
-```
-
-The script reads Terraform outputs, prepares the database Secret and non-secret
-Helm values, installs/updates the controller, and deploys the application. The
-controller chart is pinned to `3.7.1`, with `keepTLSSecret=true` so repeated
-upgrades preserve its webhook CA and certificate. This avoids the certificate
-mismatch encountered during the first v3 rollout.
-
-Cloudflare needs two distinct DNS-only CNAMEs: ACM's validation record (keep for
-renewal) and the root website record targeting the current Ingress ALB hostname.
-The AWS-generated ALB hostname should be read from Ingress, not hardcoded for a
-future recreated environment.
+Push to `main`. The pipeline builds the image, tags it `sha-<commit>`, pushes it
+to ECR and deploys it with `helm/checkout-lab/values.yaml`. There is no manual
+deploy script.
 
 ## Demonstration steps
 
@@ -180,7 +166,7 @@ expiry, checkout, S3 upload, retrieval, incorrect-cart rejection, fake payment,
 and the paid order's SQS and SNS message IDs:
 
 ```sh
-node scripts/verify-eks.js
+CHECKOUT_HOSTNAME=krishnasenportfolio.win node scripts/verify-eks.js   # the pipeline runs this after every deploy
 ```
 
 It writes ignored `eks-smoke-result.log` with the cart/order references. The
@@ -266,9 +252,10 @@ configured. `npm run start:worker` requires cloud queue/topic configuration.
 
 ```sh
 cd app && npm test && cd ..
-terraform -chdir=infra/terraform validate
-terraform -chdir=infra/terraform plan
-helm lint helm/checkout-lab -f helm/checkout-lab/values-aws.json
+# One state per AWS service; plan the stack you changed (see infra/terraform/README.md)
+terraform -chdir=infra/terraform/eks validate
+terraform -chdir=infra/terraform/eks plan
+helm lint helm/checkout-lab -f helm/checkout-lab/values.yaml
 kubectl --context checkout-lab -n checkout-lab get deployments,pods,services,ingress
 ```
 
@@ -301,16 +288,16 @@ resource also continues to incur charges. No live AWS teardown has been run.
 │   └── compose*.yaml        Local PostgreSQL/Redis (and optional app containers)
 │
 ├── infra/                   AWS infrastructure
-│   ├── terraform/           Terraform: VPC, subnets, EKS + nodes, RDS, Redis, S3, SQS, SNS,
-│   │   │                    ECR, ACM, IAM roles (IRSA) and the GitHub Actions deploy role
-│   │   └── policies/        IAM policy JSON used by the Terraform roles
+│   ├── terraform/           Terraform, one folder = one stack = its own state (see its README):
+│   │                        network, ecr, eks, rds, elasticache, s3, sqs, sns, acm, iam
+│   │                        (iam/policies/ = IAM policy JSON used by the IRSA roles)
 │   └── legacy/              History only: original eksctl config, AWS snapshots, and the
 │                            CloudFormation → Terraform migration scripts. Not used to deploy.
 │
 ├── helm/checkout-lab/       Kubernetes: Deployments, ClusterIP Services, Ingress (ALB),
 │                            ConfigMap, ServiceAccounts
 │
-├── scripts/                 Operations: configure-eks.js, deploy-eks.js, verify-eks.js (live E2E test)
+├── scripts/                 verify-eks.js: live end-to-end test the pipeline runs after each deploy
 ├── docs/                    demo.md, cleanup.md, ownership-transfer.md
 └── .github/workflows/       CI/CD pipeline (test → build → push to ECR → Helm deploy → E2E)
 ```
@@ -318,6 +305,6 @@ resource also continues to incur charges. No live AWS teardown has been run.
 | Layer | Folder | Tool |
 |---|---|---|
 | Application | `app/` | Node.js, Docker |
-| Infrastructure | `infra/terraform/` | Terraform |
+| Infrastructure | `infra/terraform/<service>/` | Terraform (one state per service) |
 | Kubernetes | `helm/checkout-lab/` | Helm |
 | Deploy and test | `scripts/`, `.github/workflows/` | Node.js, GitHub Actions |

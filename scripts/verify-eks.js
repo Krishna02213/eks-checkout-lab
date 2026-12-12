@@ -10,9 +10,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 // Repository root folder.
 const root = path.resolve(__dirname, '..');
-// CI passes CHECKOUT_HOSTNAME; locally the hostname comes from the generated Helm values.
-const hostname = process.env.CHECKOUT_HOSTNAME
-  || JSON.parse(fs.readFileSync(path.join(root, 'helm/checkout-lab/values-aws.json'), 'utf8')).ingress.hostname;
+// The pipeline passes CHECKOUT_HOSTNAME (read from ingress.hostname in helm/checkout-lab/values.yaml).
+const hostname = process.env.CHECKOUT_HOSTNAME;
+if (!hostname) throw new Error('Set CHECKOUT_HOSTNAME (ingress.hostname from helm/checkout-lab/values.yaml)');
 // Helper: pause for ms milliseconds.
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 

@@ -45,7 +45,8 @@ resource "aws_iam_role" "github_deploy" {
   max_session_duration = 3600
 }
 
-# What CI may do in AWS: log in to ECR, push to the checkout-lab repo only, and describe the cluster (for kubeconfig).
+# What CI may do in AWS: log in to ECR, push to the checkout-lab repo only, describe the cluster (for kubeconfig),
+# and read the RDS password secret (to create the database Kubernetes Secret).
 resource "aws_iam_role_policy" "github_deploy" {
   name = "checkout-lab-github-deploy"
   role = aws_iam_role.github_deploy.id
@@ -61,23 +62,25 @@ resource "aws_iam_role_policy" "github_deploy" {
           "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload",
           "ecr:PutImage", "ecr:UploadLayerPart",
         ]
-        Resource = aws_ecr_repository.app.arn
+        Resource = data.terraform_remote_state.ecr.outputs.repository_arn
       },
-      { Sid = "DescribeCluster", Effect = "Allow", Action = ["eks:DescribeCluster"], Resource = aws_eks_cluster.main.arn },
+      { Sid = "DescribeCluster", Effect = "Allow", Action = ["eks:DescribeCluster"], Resource = local.eks.cluster_arn },
+      # Read the RDS password so the pipeline can write the checkout-lab-db Kubernetes Secret.
+      { Sid = "ReadDatabaseSecret", Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = data.terraform_remote_state.rds.outputs.database_secret },
     ]
   })
 }
 
 # Kubernetes access: edit rights in the application namespace only (no cluster admin).
 resource "aws_eks_access_entry" "github_deploy" {
-  cluster_name  = aws_eks_cluster.main.name
+  cluster_name  = local.eks.cluster_name
   principal_arn = aws_iam_role.github_deploy.arn
   type          = "STANDARD"
 }
 
 # Grant that role Kubernetes edit rights, limited to the checkout-lab namespace.
 resource "aws_eks_access_policy_association" "github_deploy" {
-  cluster_name  = aws_eks_cluster.main.name
+  cluster_name  = local.eks.cluster_name
   principal_arn = aws_iam_role.github_deploy.arn
   policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy"
   access_scope {

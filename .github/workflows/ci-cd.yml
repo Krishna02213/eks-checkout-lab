@@ -41,7 +41,7 @@ env:
   AWS_REGION: ap-south-1
 
   # AWS IAM role assumed by GitHub Actions using OIDC.
-  # This role is created through Terraform in github-actions.tf.
+  # This role is created through Terraform in infra/terraform/iam/github-actions.tf.
   AWS_ROLE_ARN: arn:aws:iam::946935221576:role/checkout-lab-github-deploy
 
   # Amazon ECR repository used to store Docker images.
@@ -56,8 +56,9 @@ env:
   # Name of the existing Helm release inside Kubernetes.
   RELEASE: checkout-lab
 
-  # Public domain of the deployed application.
-  HOSTNAME_PUBLIC: krishnasenportfolio.win
+  # The ONE file holding every deployment value (endpoints, ARNs, hostname, replicas...).
+  # The pipeline deploys with this file only; it overrides just image.tag.
+  VALUES_FILE: helm/checkout-lab/values.yaml
 
 # Defines all the jobs executed by this workflow.
 jobs:
@@ -226,24 +227,12 @@ jobs:
         # Execute this step from the repository root.
         working-directory: .
 
-        # Validate the Helm chart using temporary configuration values.
-        # These values are NOT deployed to production.
-        run: >-
-          helm lint helm/checkout-lab
-          --set database.host=db.example
-          --set redis.url=rediss://cache.example:6379
-          --set ingress.enabled=true
-          --set ingress.hostname=example.com
-          --set ingress.certificateArn=arn:aws:acm:ap-south-1:000000000000:certificate/example
+        # Validate the Helm chart with the real values file that is deployed.
+        run: helm lint helm/checkout-lab -f "$VALUES_FILE"
 
         # helm lint: Check the Helm chart for configuration problems.
         # helm/checkout-lab: Location of the Helm chart directory.
-        # database.host: Dummy PostgreSQL/RDS hostname.
-        # redis.url: Dummy TLS-enabled Redis endpoint.
-        # ingress.enabled: Enable Ingress during chart validation.
-        # ingress.hostname: Dummy public website domain.
-        # ingress.certificateArn: Dummy AWS ACM SSL certificate ARN.
-        # --set: Temporarily override the Helm values.yaml configuration.
+        # -f "$VALUES_FILE": Render it with helm/checkout-lab/values.yaml.
 
       # Install Terraform CLI on the GitHub Actions runner.
       - uses: hashicorp/setup-terraform@v3
@@ -262,14 +251,20 @@ jobs:
           # -recursive checks files in subdirectories as well.
           terraform fmt -check -recursive
 
-          # Initialize Terraform and download required providers/modules.
-          # -backend=false prevents remote state backend initialization.
-          # -input=false disables interactive prompts.
-          terraform init -backend=false -input=false
+          # Each folder is a separate stack (one per AWS service) with its own state.
+          for stack in network ecr eks rds elasticache s3 sqs sns acm iam; do
+            echo "::group::$stack"
 
-          # Validate Terraform syntax and configuration consistency.
-          # Does not create or modify AWS infrastructure.
-          terraform validate
+            # Initialize Terraform and download required providers/modules.
+            # -backend=false prevents state backend initialization.
+            # -input=false disables interactive prompts.
+            terraform -chdir=$stack init -backend=false -input=false
+
+            # Validate Terraform syntax and configuration consistency.
+            # Does not create or modify AWS infrastructure.
+            terraform -chdir=$stack validate
+            echo "::endgroup::"
+          done
 
   # ========================================================
   # JOB 2: CONTINUOUS DEPLOYMENT (CD)
@@ -471,6 +466,27 @@ jobs:
         # The generated kubeconfig is used by Helm and kubectl.
         run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" --alias "$CLUSTER_NAME"
 
+      # Read the settings the next steps need from the values file.
+      # yq (YAML query tool) is preinstalled on GitHub runners.
+      - id: values
+        name: Read values file
+        run: |
+          echo "hostname=$(yq '.ingress.hostname' "$VALUES_FILE")" >> "$GITHUB_OUTPUT"
+          echo "db_secret_arn=$(yq '.database.secretArn' "$VALUES_FILE")" >> "$GITHUB_OUTPUT"
+          echo "db_k8s_secret=$(yq '.database.existingSecret' "$VALUES_FILE")" >> "$GITHUB_OUTPUT"
+
+      # Copy the RDS password from AWS Secrets Manager into the Kubernetes Secret the pods read.
+      # The password only travels through a pipe: never echoed, never written to disk.
+      - name: Sync database password Secret
+        run: |
+          aws secretsmanager get-secret-value --secret-id "${{ steps.values.outputs.db_secret_arn }}" \
+            --query SecretString --output text \
+            | jq -r '.password // error("database secret has no password")' \
+            | kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" create secret generic \
+                "${{ steps.values.outputs.db_k8s_secret }}" --from-file=password=/dev/stdin \
+                --dry-run=client -o yaml \
+            | kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" apply -f -
+
       # ====================================================
       # PHASE 6: ACTUAL APPLICATION DEPLOYMENT TO EKS
       # ====================================================
@@ -488,13 +504,10 @@ jobs:
       # helm/checkout-lab/templates/
       #
       # Production configuration source:
-      # Previously installed Helm release values.
+      # helm/checkout-lab/values.yaml (the only values file).
       #
-      # Production RDS host:
-      # Existing database.host value.
-      #
-      # Production Redis URL:
-      # Existing redis.url value.
+      # Production RDS host and Redis URL:
+      # database.host and redis.url in that file.
       #
       # New Docker image tag:
       # Generated by the previous tag step.
@@ -506,26 +519,25 @@ jobs:
         # Execute the following deployment commands.
         run: |
 
-          # helm upgrade: Update an existing Helm release.
+          # helm upgrade --install: Update the Helm release (install it if missing).
           # $RELEASE: Release name from global env variables.
           # helm/checkout-lab: Helm chart directory in the repository.
           #
           # --namespace: Kubernetes namespace for the application.
           # --kube-context: Kubernetes context of the target EKS cluster.
           #
-          # --reuse-values: Reuse the previous Helm release configuration.
-          # Preserves existing RDS, Redis and other configured values.
+          # -f "$VALUES_FILE": Use helm/checkout-lab/values.yaml for every value.
           #
-          # --set image.tag: Override the previous Docker image tag.
+          # --set image.tag: The only override: the Docker image tag of this build.
           # The new tag comes from steps.tag.outputs.tag.
           #
           # --rollback-on-failure: Roll back if the Helm upgrade fails.
           # --wait: Wait for supported Kubernetes resources to be ready.
           # --timeout 10m: Allow up to 10 minutes per Helm operation.
 
-          helm upgrade "$RELEASE" helm/checkout-lab \
+          helm upgrade --install "$RELEASE" helm/checkout-lab \
             --namespace "$NAMESPACE" --kube-context "$CLUSTER_NAME" \
-            --reuse-values --set image.tag=${{ steps.tag.outputs.tag }} \
+            -f "$VALUES_FILE" --set image.tag=${{ steps.tag.outputs.tag }} \
             --rollback-on-failure --wait --timeout 10m
 
           # After Helm updates the Kubernetes resources,
@@ -549,9 +561,9 @@ jobs:
         # Environment variables available specifically to this step.
         env:
 
-          # Read the public domain from the global env section.
+          # Public domain read from ingress.hostname in values.yaml.
           # Pass it to the verification script as CHECKOUT_HOSTNAME.
-          CHECKOUT_HOSTNAME: ${{ env.HOSTNAME_PUBLIC }}
+          CHECKOUT_HOSTNAME: ${{ steps.values.outputs.hostname }}
 
         # Execute the JavaScript verification script using Node.js.
         # File location: scripts/verify-eks.js.
@@ -585,7 +597,7 @@ jobs:
             echo "- Image: \`${{ steps.tag.outputs.image }}\`"
 
             # Print the public URL of the deployed website.
-            echo "- Site: https://$HOSTNAME_PUBLIC"
+            echo "- Site: https://${{ steps.values.outputs.hostname }}"
 
             # Check whether the smoke-test result file exists.
             # -f checks whether the specified file is a regular file.
