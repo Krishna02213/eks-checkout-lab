@@ -2,7 +2,7 @@
 # (scraped by Alloy every 60s, see helm/monitoring/values.yaml):
 #   "Payment successful" -> green Slack message
 #   "Payment failed"     -> red Slack message
-# Each message says how many payments succeeded/failed in the last 2 minutes.
+# Message: "A customer made a payment. Payment successful." / "A customer tried to pay. Payment failed."
 
 # Grafana Cloud's Prometheus (where Alloy pushes the metrics).
 data "grafana_data_source" "prometheus" {
@@ -18,14 +18,14 @@ locals {
       result = "success"
       emoji  = ":white_check_mark:"
       color  = "#2EB67D" # green
-      text   = "payment(s) succeeded"
+      text   = "A customer made a payment. Payment successful."
     }
     failure = {
       title  = "Payment failed"
       result = "failure"
       emoji  = ":x:"
       color  = "#E01E5A" # red
-      text   = "payment(s) failed"
+      text   = "A customer tried to pay. Payment failed."
     }
   }
 }
@@ -66,7 +66,7 @@ resource "grafana_rule_group" "payments" {
         payments = "{{ printf \"%.0f\" $values.A.Value }}"
       }
       annotations = {
-        summary = "{{ printf \"%.0f\" $values.A.Value }} ${rule.value.text} in the last 2 minutes."
+        summary = rule.value.text
       }
       # Send straight to this alert's Slack contact point (the stack's notification policy tree is not touched).
       # Messages are event-only: one per new payment count, never repeated while nothing changes.
