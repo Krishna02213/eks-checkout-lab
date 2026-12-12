@@ -552,6 +552,23 @@ jobs:
           # -o wide: Display additional resource and node details.
           kubectl --context "$CLUSTER_NAME" -n "$NAMESPACE" get deployments,pods -o wide
 
+      # Install/upgrade the Grafana Cloud collector (Grafana Alloy, chart grafana/k8s-monitoring).
+      # It ships pod/node metrics and all pod logs to Grafana Cloud (Prometheus + Loki).
+      # Settings: helm/monitoring/values.yaml. The access token comes from the GitHub secret
+      # GRAFANA_CLOUD_TOKEN (GitHub masks it in logs); it is never written to the repo.
+      - name: Deploy Grafana Cloud monitoring (Alloy)
+        env:
+          GRAFANA_CLOUD_TOKEN: ${{ secrets.GRAFANA_CLOUD_TOKEN }}
+        run: |
+          helm repo add grafana https://grafana.github.io/helm-charts
+          helm repo update grafana
+          helm upgrade --install grafana-cloud grafana/k8s-monitoring --version 4.6.3 \
+            --namespace monitoring --create-namespace --kube-context "$CLUSTER_NAME" \
+            -f helm/monitoring/values.yaml \
+            --set-string "collectorCommon.alloy.remoteConfig.auth.password=$GRAFANA_CLOUD_TOKEN" \
+            --rollback-on-failure --wait --timeout 10m
+          kubectl --context "$CLUSTER_NAME" -n monitoring get pods -o wide
+
       # ====================================================
       # PHASE 7: LIVE END-TO-END APPLICATION TESTING
       # ====================================================

@@ -103,11 +103,12 @@ resource "aws_eks_node_group" "workers" {
   version       = "1.37"
   # Exact node OS image release.
   release_version = "1.37.3-20261204"
-  # Exactly 1 node: desired = min = max = 1.
+  # Exactly 2 nodes: desired = min = max = 2 (second node gives room for the
+  # Prometheus/Grafana/Loki monitoring stack).
   scaling_config {
-    desired_size = 1
-    min_size     = 1
-    max_size     = 1
+    desired_size = 2
+    min_size     = 2
+    max_size     = 2
   }
   # During node updates, at most 1 node may be down.
   update_config {

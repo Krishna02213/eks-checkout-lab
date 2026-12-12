@@ -1,0 +1,50 @@
+# Values for the Grafana "k8s-monitoring" Helm chart (Grafana Cloud collector).
+# Installed by the CI/CD pipeline as release "grafana-cloud" in namespace "monitoring".
+#
+# What it does: runs Grafana Alloy on every node. Alloy collects pod/node metrics and
+# all pod logs and pushes them to Grafana Cloud (Prometheus + Loki). Nothing is stored
+# in the cluster. Which data is collected is managed from Grafana Cloud
+# (Observability -> Kubernetes -> Configuration) through Fleet Management (remoteConfig).
+#
+# The access token is NOT in this file: the pipeline passes it from the GitHub secret
+# GRAFANA_CLOUD_TOKEN with --set-string collectorCommon.alloy.remoteConfig.auth.password=...
+
+# Cluster name shown in Grafana Cloud dashboards and alerts.
+cluster:
+  name: checkout-lab
+
+collectorCommon:
+  alloy:
+    # Alloy gets its pipelines (what to scrape/collect) from Grafana Cloud Fleet Management.
+    remoteConfig:
+      enabled: true
+      url: https://fleet-management-prod-018.grafana.net
+      auth:
+        type: basic
+        # Grafana Cloud stack user ID (not a secret).
+        username: "1932886"
+
+collectors:
+  alloy:
+    # "small" = requests 100m CPU / 128Mi, limits 500m / 512Mi (the wizard used "large",
+    # 1Gi per node, too much for our 2 x 4 GiB nodes).
+    presets: [small, root, host-network, host-storage, host-cgroup, clustered, service-discovery, filesystem-log-reader, daemonset, otel-receiver]
+    extraService:
+      enabled: true
+      name: otel-receiver
+
+telemetryServices:
+  # Node CPU/memory/disk metrics (infra dashboard).
+  node-exporter:
+    deploy: true
+  # Pod/deployment state metrics: restarts, replicas, requests/limits (infra dashboard, alerts).
+  kube-state-metrics:
+    deploy: true
+  # eBPF auto-instrumentation and SDK injection: not needed, our app exposes its own metrics.
+  beyla:
+    deploy: false
+  sdkInjector:
+    deploy: false
+  # Cost metrics: off to save resources.
+  opencost:
+    deploy: false
