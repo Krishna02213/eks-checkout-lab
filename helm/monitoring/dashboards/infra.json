@@ -20,7 +20,8 @@
         "type": "datasource",
         "query": "prometheus",
         "current": {},
-        "hide": 0
+        "hide": 0,
+        "regex": "/.*-prom$/"
       },
       {
         "name": "namespace",

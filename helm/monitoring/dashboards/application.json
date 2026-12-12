@@ -20,7 +20,8 @@
         "type": "datasource",
         "query": "prometheus",
         "current": {},
-        "hide": 0
+        "hide": 0,
+        "regex": "/.*-prom$/"
       },
       {
         "name": "loki",
@@ -28,7 +29,8 @@
         "type": "datasource",
         "query": "loki",
         "current": {},
-        "hide": 0
+        "hide": 0,
+        "regex": "/.*-logs$/"
       }
     ]
   },
