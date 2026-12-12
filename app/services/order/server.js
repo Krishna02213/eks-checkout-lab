@@ -5,8 +5,10 @@ const { randomUUID } = require('node:crypto');
 const { createPool, migrate } = require('../shared/database');
 const { uploadDocument, downloadDocument, recordPaidEvent, startEventRelay } = require('./cloud');
 const products = require('../shared/catalog');
+const metrics = require('./metrics');
 
 const pool = createPool();
+metrics.registerDatabaseGauges(pool);
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
@@ -20,6 +22,11 @@ function publicOrder(row) {
     document: row.document_name ? { name: row.document_name, type: row.document_type, storage: row.document_key ? 's3' : 'postgres' } : null };
 }
 const columns = 'id, cart_id, items, total, status, created_at, document_name, document_type, document_key, payment_id, paid_at';
+// Prometheus scrape endpoint (see metrics.js). Not reachable through the public ingress.
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', metrics.register.contentType);
+  res.send(await metrics.register.metrics());
+});
 app.get('/order/live', (req, res) => res.json({ status: 'ok' }));
 app.get('/order/health', async (req, res) => {
   try { await pool.query('SELECT 1'); res.json({ status: 'ok', database: 'up' }); }
@@ -47,6 +54,7 @@ app.post('/order', async (req, res) => {
   [requestId, cartId, JSON.stringify(snapshot), total]);
   const row = inserted.rows[0] || (await pool.query(`SELECT ${columns} FROM orders WHERE id = $1`, [requestId])).rows[0];
   if (row.cart_id !== cartId) return res.status(409).json({ error: 'Checkout ID already used.' });
+  if (inserted.rowCount) metrics.ordersCreated.inc();
   console.log(JSON.stringify({ event: inserted.rowCount ? 'order_created' : 'order_replayed', orderId: row.id, cartId }));
   res.status(inserted.rowCount ? 201 : 200).json(publicOrder(row));
 });
@@ -76,6 +84,7 @@ app.post('/order/:orderId/payment', async (req, res) => {
   if (outcome === 'failure') {
     const found = await pool.query(`SELECT ${columns} FROM orders WHERE id = $1 AND cart_id = $2`, [orderId, cartId]);
     if (!found.rowCount) return res.status(404).json({ error: 'Order not found for this cart.' });
+    metrics.payments.inc({ result: 'failure' });
     console.log(JSON.stringify({ event: 'payment_failed', orderId, provider: 'fakepay-test' }));
     return res.status(402).json({ error: 'Test payment declined. The order is still pending; try again.', order: publicOrder(found.rows[0]) });
   }
@@ -99,6 +108,7 @@ app.post('/order/:orderId/payment', async (req, res) => {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
   } finally { client.release(); }
+  if (!replay) metrics.payments.inc({ result: 'success' });
   console.log(JSON.stringify({ event: replay ? 'payment_replayed' : 'payment_verified', orderId, paymentId: row.payment_id, provider: 'fakepay-test' }));
   res.status(replay ? 200 : 201).json(publicOrder(row));
 });

@@ -42,6 +42,13 @@ spec:
       annotations:
         {{- /* Hash of the ConfigMap. If config changes, the hash changes, so pods restart and pick it up. */}}
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        {{- if eq $component "order" }}
+        {{- /* Grafana Alloy (helm/monitoring) scrapes pods with these annotations and sends the app metrics to Grafana Cloud. */}}
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/job: checkout-order
+        k8s.grafana.com/metrics.portNumber: {{ $settings.port | quote }}
+        k8s.grafana.com/metrics.path: /metrics
+        {{- end }}
     spec:
       {{- /* Service account from serviceaccounts.yaml (gives Order/Worker their IAM role). */}}
       serviceAccountName: {{ $.Release.Name }}-{{ $component }}
