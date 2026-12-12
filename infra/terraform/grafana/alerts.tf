@@ -61,21 +61,24 @@ resource "grafana_rule_group" "payments" {
       labels = {
         project = "checkout-lab"
         payment = rule.value.result
-        # The count is a label on purpose: when another payment arrives, the count changes, so
-        # Grafana sees a NEW alert and sends a NEW Slack message (no payment goes unannounced).
-        payments = "{{ printf \"%.0f\" $values.A.Value }}"
+        # Running total of payments (query C) as a label: it is different after every payment,
+        # so Grafana treats each payment as a NEW alert and sends a NEW Slack message. (A label
+        # that can repeat, like "1 payment", would be deduplicated and the message never sent.)
+        total = "{{ printf \"%.0f\" $values.C.Value }}"
       }
       annotations = {
         summary = rule.value.text
       }
       # Send straight to this alert's Slack contact point (the stack's notification policy tree is not touched).
-      # Messages are event-only: one per new payment count, never repeated while nothing changes.
+      # Messages are event-only: one per payment event, no repeats.
       notification_settings {
-        contact_point   = grafana_contact_point.slack[rule.key].name
-        group_by        = ["..."] # every alert (= every payment count) gets its own message
-        group_wait      = "0s"
-        group_interval  = "1m"
-        repeat_interval = "8760h" # 1 year = effectively never repeat
+        contact_point  = grafana_contact_point.slack[rule.key].name
+        group_by       = ["..."] # every alert (= every payment count) gets its own message
+        group_wait     = "0s"
+        group_interval = "1m"
+        # An alert only stays firing ~2 minutes, so this never causes a repeat; it just lets a
+        # total seen before a pod restart (counters reset) be announced again later.
+        repeat_interval = "10m"
       }
 
       # A: how many payments with this result in the last 2 minutes.
@@ -92,6 +95,21 @@ resource "grafana_rule_group" "payments" {
           # Exact count: counter now minus counter 2 minutes ago, per pod (a pod restart resets
           # its counter, so negatives are clamped to 0). increase() would extrapolate (1 -> 1.6).
           expr = "sum(clamp_min(checkout_payments_total{cluster=\"checkout-lab\", result=\"${rule.value.result}\"} - checkout_payments_total{cluster=\"checkout-lab\", result=\"${rule.value.result}\"} offset 2m, 0))"
+        })
+      }
+
+      # C: running total of payments with this result (only used for the "total" label).
+      data {
+        ref_id         = "C"
+        datasource_uid = data.grafana_data_source.prometheus.uid
+        relative_time_range {
+          from = 600
+          to   = 0
+        }
+        model = jsonencode({
+          refId   = "C"
+          instant = true
+          expr    = "sum(checkout_payments_total{cluster=\"checkout-lab\", result=\"${rule.value.result}\"})"
         })
       }
 
