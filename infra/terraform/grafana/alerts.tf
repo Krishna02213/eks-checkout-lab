@@ -61,16 +61,21 @@ resource "grafana_rule_group" "payments" {
       labels = {
         project = "checkout-lab"
         payment = rule.value.result
+        # The count is a label on purpose: when another payment arrives, the count changes, so
+        # Grafana sees a NEW alert and sends a NEW Slack message (no payment goes unannounced).
+        payments = "{{ printf \"%.0f\" $values.A.Value }}"
       }
       annotations = {
         summary = "{{ printf \"%.0f\" $values.A.Value }} ${rule.value.text} in the last 2 minutes."
       }
       # Send straight to this alert's Slack contact point (the stack's notification policy tree is not touched).
+      # Messages are event-only: one per new payment count, never repeated while nothing changes.
       notification_settings {
         contact_point   = grafana_contact_point.slack[rule.key].name
+        group_by        = ["..."] # every alert (= every payment count) gets its own message
         group_wait      = "0s"
         group_interval  = "1m"
-        repeat_interval = "4h"
+        repeat_interval = "8760h" # 1 year = effectively never repeat
       }
 
       # A: how many payments with this result in the last 2 minutes.
