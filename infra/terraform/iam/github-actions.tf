@@ -71,7 +71,7 @@ resource "aws_iam_role_policy" "github_deploy" {
   })
 }
 
-# Kubernetes access: edit rights in the application namespace only (no cluster admin).
+# Kubernetes access: edit rights in the application namespace, plus cluster admin (below) for the monitoring chart.
 resource "aws_eks_access_entry" "github_deploy" {
   cluster_name  = local.eks.cluster_name
   principal_arn = aws_iam_role.github_deploy.arn
@@ -86,6 +86,20 @@ resource "aws_eks_access_policy_association" "github_deploy" {
   access_scope {
     type       = "namespace"
     namespaces = ["checkout-lab"]
+  }
+  depends_on = [aws_eks_access_entry.github_deploy]
+}
+
+# Cluster-wide admin for the deploy role. Needed by the Grafana Cloud monitoring chart
+# (grafana/k8s-monitoring): it creates the "monitoring" namespace, ClusterRoles/Bindings
+# and CRDs, which namespace-scoped edit rights cannot do. Lab trade-off: the pipeline
+# becomes cluster admin.
+resource "aws_eks_access_policy_association" "github_deploy_cluster_admin" {
+  cluster_name  = local.eks.cluster_name
+  principal_arn = aws_iam_role.github_deploy.arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+  access_scope {
+    type = "cluster"
   }
   depends_on = [aws_eks_access_entry.github_deploy]
 }
